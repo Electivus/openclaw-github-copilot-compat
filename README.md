@@ -2,7 +2,7 @@
 
 An [OpenClaw](https://github.com/openclaw/openclaw) provider plugin, `github-copilot-compat`, for GitHub Copilot. It runs next to OpenClaw's built-in `github-copilot` provider and does not change it.
 
-- **Responses over WebSocket** for the models whose account catalog advertises `ws:/responses` (GPT and MAI Code). One socket per request. If the socket fails, the turn ends with an error: the plugin never falls back to HTTP and never resends a request after sending it.
+- **Responses over WebSocket** for the models whose account catalog advertises `ws:/responses` (GPT and MAI Code). One socket per request. If the socket fails, the turn ends with an error: the plugin never falls back to HTTP and never resends a request after sending it. Requests are stateless (`store: false`), so the plugin asks for each reply's encrypted reasoning (`include: ["reasoning.encrypted_content"]`), keeps it in the reply's thinking block, and sends it back with the next request to the same model. It never sends reasoning to another model, including after a Fusion session moves to another model.
 - **Chat Completions** for the models that advertise `/chat/completions` and not `ws:/responses` (Claude and Gemini), through OpenClaw's standard transport.
 - **Copilot Fusion Standard** as the model `github-copilot-compat/fusion`.
 
@@ -92,7 +92,7 @@ Set `OPENCLAW_COPILOT_COMPAT_DEBUG=1` in OpenClaw's environment to log, for each
 
 ## Limitations
 
-- Reasoning items are not replayed between turns (`store: false`). Reasoning summaries appear as thinking when Copilot sends them.
+- Reasoning summaries appear as thinking when Copilot sends them; they are not sent back. A reply's reasoning without a summary shows as an empty thinking block that carries the encrypted item.
 - Images inside tool results are sent as placeholder text.
 - Cost is an estimate from the catalog's list prices (see [Cost](#cost)). Copilot's billed amounts (`copilot_usage`) are not read; OpenClaw's Chat Completions transport does not expose them.
 - A compaction does not trigger a new Fusion routing yet.

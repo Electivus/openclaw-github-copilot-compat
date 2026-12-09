@@ -36,9 +36,10 @@ test('second turn after a tool call: full history goes out on one socket, real f
   assert.equal(headers['copilot-integration-id'], 'vscode-chat');
   assert.equal(headers['x-initiator'], 'user');
   assert.equal(headers['copilot-vision-request'], 'true');
-  assert.deepEqual(events, ['start', 'text_start', 'text_delta', 'text_end', 'done']);
+  // The recorded reply carries one encrypted reasoning item, kept as a thinking block.
+  assert.deepEqual(events, ['start', 'thinking_start', 'thinking_end', 'text_start', 'text_delta', 'text_end', 'done']);
   assert.equal(result.stopReason, 'stop');
-  assert.deepEqual(result.content, [{ type: 'text', text: '391' }]);
+  assert.deepEqual(result.content.map(b => b.type === 'text' ? b.text : b.type), ['thinking', '391']);
   assert.ok(result.usage.totalTokens > 0, 'usage from response.completed');
   assert.equal(h.seen.http.filter(r => r.method === 'POST').length, 0, 'no HTTP inference');
 });
@@ -99,4 +100,47 @@ test('incomplete response ends with length and drops unfinished tool calls; onPa
   assert.equal(result.stopReason, 'length');
   assert.equal(h.seen.frames[0].max_output_tokens, 5);
   assert.deepEqual(h.seen.frames[0].metadata, { patched: 'yes' });
+});
+
+// Reasoning across turns: Copilot's reply carries an encrypted reasoning item (store is false), the
+// plugin keeps it in a thinking block's signature and sends it back to the same model next turn.
+const withReasoning = (frames, id, encrypted) => frames.map(f => f.item?.type === 'reasoning' ? { ...f, item: { ...f.item, id, encrypted_content: encrypted } } : f);
+const luna = { reasoning: true, compat: { supportedReasoningEfforts: ['low', 'medium', 'high'] } };
+
+test('reasoning: the encrypted item from one reply goes back with the next request to the same model', async t => {
+  const h = await harness(t, { onRequest: replay(withReasoning(reason, 'rs_1', 'opaque-1')) });
+  const ask = { role: 'user', content: '17*23?', timestamp: 0 };
+  const first = await h.run('gpt-6-luna', { messages: [ask] }, {}, luna);
+  assert.deepEqual(h.seen.frames[0].include, ['reasoning.encrypted_content']);
+  assert.deepEqual(first.events, ['start', 'thinking_start', 'thinking_end', 'text_start', 'text_delta', 'text_end', 'done']);
+  assert.deepEqual(first.result.content.map(b => b.type), ['thinking', 'text']);
+
+  await h.run('gpt-6-luna', { messages: [ask, first.result, { role: 'user', content: 'And 18*23?', timestamp: 2 }] }, {}, luna);
+  assert.deepEqual(h.seen.frames[1].input, [
+    { role: 'user', content: [{ type: 'input_text', text: '17*23?' }] },
+    { type: 'reasoning', id: 'rs_1', summary: [], encrypted_content: 'opaque-1' },
+    { type: 'message', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: '391', annotations: [] }] },
+    { role: 'user', content: [{ type: 'input_text', text: 'And 18*23?' }] },
+  ]);
+});
+
+test('reasoning: never sent to another model, nor requested from a model without reasoning', async t => {
+  const h = await harness(t, { onRequest: replay(withReasoning(reason, 'rs_2', 'opaque-2')) });
+  const ask = { role: 'user', content: '17*23?', timestamp: 0 };
+  const { result } = await h.run('gpt-6-luna', { messages: [ask] }, {}, luna);
+  await h.run('gpt-5.6-luna', { messages: [ask, result, { role: 'user', content: 'again', timestamp: 2 }] }, {}, luna);
+  assert.equal(h.seen.frames[1].input.some(item => item.type === 'reasoning'), false);
+  await h.run('gpt-6-luna', { messages: [ask] });
+  assert.equal('include' in h.seen.frames[2], false);
+});
+
+test('reasoning in a Fusion session goes back only while the session stays on the model that produced it', async t => {
+  const liveAuto = await fixture('live-auto-response');
+  const autoReply = () => ({ status: 200, text: JSON.stringify({ ...liveAuto, session_token: 'synthetic-session-token', expires_at: Date.now() / 1000 + 86400 }) });
+  const h = await harness(t, { autoReply, onRequest: replay((await fixture('live-mai-code-2-flash')).frames) });
+  const thought = model => assistant([{ type: 'thinking', thinking: '', thinkingSignature: JSON.stringify({ type: 'reasoning', id: 'rs_' + model, summary: [], encrypted_content: 'from-' + model }) }, { type: 'text', text: 'ok' }], 'stop');
+  const turn = model => ({ ...thought(model), model: 'fusion', responseModel: model });
+  await h.run('fusion', { messages: [{ role: 'user', content: 'a', timestamp: 0 }, turn('mai-code-2-flash'), turn('gpt-6-luna'), { role: 'user', content: 'b', timestamp: 3 }] }, { sessionId: 'reasoning' });
+  // /auto routed this session to mai-code-2-flash.
+  assert.deepEqual(h.seen.frames[0].input.filter(item => item.type === 'reasoning'), [{ type: 'reasoning', id: 'rs_mai-code-2-flash', summary: [], encrypted_content: 'from-mai-code-2-flash' }]);
 });

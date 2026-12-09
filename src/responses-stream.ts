@@ -24,7 +24,18 @@ function toolResultText(content: readonly { type: string; text?: string }[]): st
   return parts.join("\n") || "(no output)";
 }
 
-export function projectInput(context: Context, model: Model): unknown[] {
+// An encrypted reasoning item, as kept in a thinking block's thinkingSignature (OpenClaw's
+// convention for Responses reasoning). Summaries are not sent back.
+function reasoningItem(signature: string | undefined): { type: "reasoning"; id?: string; summary: []; encrypted_content: string } | undefined {
+  if (!signature) return undefined;
+  let item: unknown;
+  try { item = JSON.parse(signature); } catch { return undefined; }
+  const r = item as { type?: unknown; id?: unknown; encrypted_content?: unknown } | null;
+  if (r?.type !== "reasoning" || typeof r.encrypted_content !== "string" || !r.encrypted_content) return undefined;
+  return { type: "reasoning", ...(typeof r.id === "string" && r.id ? { id: r.id } : {}), summary: [], encrypted_content: r.encrypted_content };
+}
+
+export function projectInput(context: Context, model: Model, wireModel = model.id): unknown[] {
   const input: unknown[] = [];
   for (const message of transformTransportMessages(context.messages, model)) {
     if (message.role === "user") {
@@ -33,6 +44,9 @@ export function projectInput(context: Context, model: Model): unknown[] {
         ? { type: "input_text", text: part.text }
         : { type: "input_image", image_url: `data:${part.mimeType};base64,${part.data}`, detail: "auto" }) });
     } else if (message.role === "assistant") {
+      // Encrypted reasoning is bound to the model that produced it: send it back only to the same
+      // wire model (a Fusion session can change models after a new routing).
+      const sameWireModel = message.provider === model.provider && (message.responseModel ?? message.model) === wireModel;
       let text: string[] = [];
       const flush = () => {
         if (text.length) input.push({ type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text: text.join(""), annotations: [] }] });
@@ -44,7 +58,13 @@ export function projectInput(context: Context, model: Model): unknown[] {
           flush();
           input.push({ type: "function_call", call_id: callId(block.id), name: block.name, arguments: JSON.stringify(block.arguments ?? {}) });
         }
-        // Thinking is not replayed: reasoning items are encrypted and not stored (store: false).
+        else if (block.type === "thinking" && sameWireModel) {
+          const reasoning = reasoningItem(block.thinkingSignature);
+          if (reasoning) {
+            flush();
+            input.push(reasoning);
+          }
+        }
       }
       flush();
     } else if (message.role === "toolResult") {
@@ -63,7 +83,9 @@ export function buildRequest(context: Context, model: Model, wireModel: string, 
     store: false,
     stream: true,
     ...(system ? { instructions: system } : {}),
-    input: projectInput(context, model),
+    input: projectInput(context, model, wireModel),
+    // store is false, so reasoning continues across turns only if its encrypted form comes back.
+    ...(model.reasoning ? { include: ["reasoning.encrypted_content"] } : {}),
     ...(context.tools?.length ? { tools: context.tools.map(tool => ({ type: "function", name: tool.name, description: tool.description, parameters: tool.parameters, strict: false })), tool_choice: "auto" } : {}),
     ...(level && efforts?.includes(level) ? { reasoning: { effort: level } } : {}),
     ...(options?.maxTokens ? { max_output_tokens: options.maxTokens } : {}),
@@ -171,9 +193,19 @@ export function createWebSocketStream(deps: { openSocket: OpenSocket }) {
                   tool.done = true;
                   events.push({ type: "toolcall_end", contentIndex: tool.index, toolCall: tool.call, partial: message });
                 } else if (item?.type === "reasoning") {
-                  const index = thinking.get(String(item.id));
+                  const encrypted = typeof item.encrypted_content === "string" && item.encrypted_content ? item.encrypted_content : undefined;
+                  let index = thinking.get(String(item.id));
+                  // Most replies carry no summary: keep the encrypted item in a thinking block of its own.
+                  if (index === undefined && encrypted) {
+                    index = message.content.push({ type: "thinking", thinking: "" }) - 1;
+                    thinking.set(String(item.id), index);
+                    events.push({ type: "thinking_start", contentIndex: index, partial: message });
+                  }
                   const block = index === undefined ? undefined : message.content[index];
-                  if (block?.type === "thinking") events.push({ type: "thinking_end", contentIndex: index!, content: block.thinking, partial: message });
+                  if (block?.type === "thinking") {
+                    if (encrypted) block.thinkingSignature = JSON.stringify({ type: "reasoning", ...(typeof item.id === "string" ? { id: item.id } : {}), summary: [], encrypted_content: encrypted });
+                    events.push({ type: "thinking_end", contentIndex: index!, content: block.thinking, partial: message });
+                  }
                 }
                 break;
               default:

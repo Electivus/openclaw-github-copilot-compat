@@ -19,13 +19,13 @@ So the split is:
 
 | Route | Transport |
 | --- | --- |
-| `ws-responses` | `createStreamFn` → `src/responses-stream.ts`: full history projected to Responses input, one socket per request via `openProviderWebSocket` (host proxy/TLS/SSRF policy), events reduced to OpenClaw's assistant stream |
+| `ws-responses` | `createStreamFn` → `src/responses-stream.ts`: full history projected to Responses input, one socket per request via `openProviderWebSocket` (host proxy/TLS/SSRF policy), events reduced to OpenClaw's assistant stream. A reasoning model's request asks for `reasoning.encrypted_content`; each encrypted reasoning item is kept as a thinking block whose `thinkingSignature` is the item's JSON (OpenClaw's Responses convention) and is sent back, with `summary: []`, only when the assistant message came from the same wire model (`responseModel ?? model`). |
 | `chat-completions` | OpenClaw's standard `openai-completions` transport; the plugin adds headers in `wrapStreamFn`, and with long cache retention an `onPayload` step that marks Claude requests with `copilot_cache_control` |
 | `fusion` | `createStreamFn`: `/auto`, then the routed model's route with `Copilot-Session-Token` and `X-GitHub-Api-Version: 2026-09-21` |
 
 ## Not done
 
-- Reasoning items are not replayed (encrypted, `store: false`); reasoning summaries stream as thinking when Copilot sends them.
+- Reasoning summaries are shown, not sent back. Encrypted reasoning is not carried across a Fusion reroute.
 - Images inside tool results are sent as a placeholder text.
 - Cost is an estimate from list prices. Copilot's billed `copilot_usage` is not read; the catalog drops the fraction of a credit.
 - Fusion route state is per process: `agent --local` runs route again each time; a running Gateway keeps the session's route until it expires. Compaction does not yet trigger a reroute.
