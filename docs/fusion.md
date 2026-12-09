@@ -21,6 +21,7 @@ Measured on 2026-12-09 on a Copilot Business seat. Values are `copilot_usage.tok
 | mai-code-2-flash | Responses over WebSocket | input 5.0e9, output 2.5e10 | input 3.5e9, output 1.75e10 |
 | claude-opus-5.5 | `/chat/completions` | input 400e9, output 2000e9 | input 280e9, output 1400e9 |
 | claude-opus-5.5 | `/v1/messages` | input 400e9, output 2000e9 | input 280e9, output 1400e9 |
+| gpt-6-luna (through the plugin) | Responses over WebSocket | list: input 10e9, cache read 1e9, cache write 12e9 (12.5e9 implied), output 50e9 | input 7e9, cache read 0.7e9, cache write 8.75e9, output 35e9 |
 
 Every measured pair is 0.70 of the price without the token, cache reads and writes included. Messages accepts the session token too. The Pi extension had measured only Chat Completions.
 

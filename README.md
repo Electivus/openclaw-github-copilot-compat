@@ -69,7 +69,7 @@ OpenClaw shows each reply's cost from the model's price and the reply's token co
 - The catalog lists whole credits per `batch_size` tokens, and a credit is USD 0.01, as [pi-github-copilot-compat](https://github.com/Electivus/pi-github-copilot-compat) documents. The plugin converts them to USD per million tokens. A free model lists a `batch_size` of 0 and every price at 0.
 - When the `long_context` tier has other prices than the `default` tier, a request whose prompt is above the default tier's `context_max` costs the long-context prices, for the whole request.
 - A running promotion in `billing.promo` (`discount_percent` until `ends_at`) is taken off every price. MAI Code 2 and MAI Code 2 Flash had a 50% promotion in December 2026, and the price measured without the Fusion token matched the discounted one.
-- A Fusion turn costs 0.70 of the routed model's price, because every Fusion request carries the session token. That is the discount measured on 2026-12-09 (see [Copilot Fusion](#copilot-fusion)), not a contract.
+- A Fusion turn's estimate is 0.70 of the routed model's price, because every Fusion request carries the session token. That is the discount measured on 2026-12-09 (see [Copilot Fusion](#copilot-fusion)), not a contract. Over the WebSocket the recorded total is Copilot's own bill (below): on a Fusion turn routed to `gpt-6-luna`, Copilot billed every kind of token at 0.70 of its list price, and its cache writes at 8.75 credits per million, which is 0.70 of 12.5, not of the 12 the catalog lists.
 
 On the WebSocket, Copilot reports each reply's billed amount in `copilot_usage.total_nano_aiu`, and the plugin records it as the reply's total cost (an AIU is a catalog credit, so USD 0.01). On 2026-12-09, for a `gpt-5.6-luna` reply, that amount (446,550,000 nano-AIU) equalled the catalog estimate (USD 0.0044655). On Chat Completions the cost is the estimate: OpenClaw's transport does not expose `copilot_usage`. The catalog drops the fraction of a credit (it lists 12 for `gpt-6-luna` cache writes, which Pi infers to be 12.5). If the priced catalog cannot be read, estimates show 0.
 
@@ -84,7 +84,7 @@ Copilot caches a Claude prompt for five minutes by itself. With OpenClaw's long 
             params:
               cacheRetention: "long"
 
-A Fusion session routed to Claude gets the marks too. Pi measured a one-hour write at twice the input price, against 1.25 times for the five-minute cache, so long retention pays off when a session pauses for more than five minutes. GitHub does not document `ttl` on Chat Completions. OpenClaw's cost estimate counts these writes as ordinary cache writes, because Copilot's `usage` does not say which writes last an hour.
+A Fusion session routed to Claude gets the marks too. Pi measured a one-hour write at twice the input price, against 1.25 times for the five-minute cache, so long retention pays off when a session pauses for more than five minutes. GitHub does not document `ttl` on Chat Completions. On 2026-12-09, with `claude-haiku-4.5` and long retention, Copilot accepted the marks, and a request sent 414 seconds after the previous one, past the five-minute lifetime, still read 21,882 prompt tokens from the cache. In those replies Copilot's Chat Completions `usage` reported cache reads but no cache writes, so OpenClaw's estimate counts the written tokens as input.
 
 ## Debugging
 

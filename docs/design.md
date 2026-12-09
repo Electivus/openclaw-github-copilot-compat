@@ -28,4 +28,4 @@ So the split is:
 - Reasoning summaries are shown, not sent back. Encrypted reasoning is not carried across a Fusion reroute.
 - Chat Completions cost is an estimate from list prices: OpenClaw's transport does not expose `copilot_usage`. The catalog drops the fraction of a credit.
 - Fusion route state is per process: `agent --local` runs route again each time; a running Gateway keeps the session's route until it expires or OpenClaw compacts the session.
-- One-hour Claude cache writes are priced as ordinary cache writes: Copilot's `usage` does not tell them apart.
+- Claude cache writes on Chat Completions are priced as input: Copilot's `usage` reported no cache writes when measured.
