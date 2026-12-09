@@ -24,7 +24,7 @@ Build a package and install it by copy:
     git clone https://github.com/Electivus/openclaw-github-copilot-compat.git
     cd openclaw-github-copilot-compat
     sh scripts/pack.sh
-    openclaw plugins install .scratch/github-copilot-compat-0.1.0.tgz --force --accept-capabilities
+    openclaw plugins install .scratch/github-copilot-compat-0.2.0.tgz --force --accept-capabilities
 
 `scripts/pack.sh` bundles `index.ts` and `src/` into `dist/index.js` with the `bun` that ships with OpenClaw, then writes a ustar archive. Set `BUN=/path/to/bun` to use another `bun`. OpenClaw installs an archive only when it contains compiled JavaScript, and it rejects archives with a global PAX header, which `git archive` of a commit produces. `--force` confirms a local source outside ClawHub, and the installer warns that it cannot verify the archive's provenance.
 
@@ -56,7 +56,7 @@ The plugin sends `Copilot-Integration-Id: vscode-chat` by default. OpenClaw's bu
 
 ## Copilot Fusion
 
-`fusion` asks Copilot's `/auto` endpoint for a model (`tier: "balance"`) and runs the session on that model with a session token: over WebSocket when the model advertises `ws:/responses`, over Chat Completions for Claude and Gemini. If Copilot picks a model that the plugin cannot reach, the turn ends with an error that names the model.
+`fusion` asks Copilot's `/auto` endpoint for a model (`tier: "balance"`) and runs the session on that model with a session token: over WebSocket when the model advertises `ws:/responses`, over Chat Completions for Claude and Gemini. If Copilot picks a model that the plugin cannot reach, the turn ends with an error that names the model. `/auto` gets only the text the person wrote in the last user message: not the runtime context, the sender's name and ids, or the other blocks OpenClaw adds around it ([routing input](docs/fusion.md#routing-input)).
 
 On 2026-12-09, on a Copilot Business seat, the session token priced every measured pair at 70% of the model's list price: over WebSocket (`mai-code-2-flash`), and for Claude Opus 5.5 on both Chat Completions and Messages. GitHub documents a 30% discount on model costs with [Copilot Fusion](https://docs.github.com/en/copilot/concepts/models/copilot-fusion) on paid plans until 2026-12-31. Details: [docs/fusion.md](docs/fusion.md).
 
@@ -104,7 +104,7 @@ The tests run offline against a loopback server, with synthetic credentials and 
     npm install --no-save --ignore-scripts openclaw@2026.12.5
     npm test                                # against index.ts
     npm run build && npm run test:dist      # against dist/index.js
-    sh scripts/pack.sh && sh scripts/verify-install.sh .scratch/github-copilot-compat-0.1.0.tgz
+    sh scripts/pack.sh && sh scripts/verify-install.sh .scratch/github-copilot-compat-0.2.0.tgz
 
 `scripts/verify-install.sh` installs the archive by copy into a throwaway OpenClaw profile (`~/.openclaw-compat-pack-check`) and checks that the real loader loads it. It never touches your default profile. It uses the newest OpenClaw under `~/.openclaw/runtime`; set `OPENCLAW_PACKAGE` to another `openclaw` package directory.
 

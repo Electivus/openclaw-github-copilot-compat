@@ -8,6 +8,6 @@ const target = process.env.PLUGIN_UNDER_TEST
   ? pathToFileURL(resolve(root.pathname, process.env.PLUGIN_UNDER_TEST)).href
   : new URL('index.ts', root).href;
 const mod = await import(target);
-export const { createCopilotProvider, routeOf, modelDefinition, fusionDefinition, createFusionRouter, FusionRouteError, costFromBilling, fusionAfterCompaction } = mod;
+export const { createCopilotProvider, routeOf, modelDefinition, fusionDefinition, createFusionRouter, FusionRouteError, costFromBilling, fusionAfterCompaction, routingPrompt } = mod;
 export const entry = mod.default;
 export const subjectPath = target;

@@ -37,3 +37,4 @@ export { createCopilotProvider } from "./src/provider.ts";
 export { routeOf, modelDefinition, fusionDefinition } from "./src/routes.ts";
 export { createFusionRouter, FusionRouteError, fusionAfterCompaction } from "./src/fusion.ts";
 export { costFromBilling } from "./src/pricing.ts";
+export { routingPrompt } from "./src/routing-prompt.ts";

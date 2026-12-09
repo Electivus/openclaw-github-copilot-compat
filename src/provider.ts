@@ -12,6 +12,7 @@ import { createFusionRouter, FUSION_API_VERSION, FusionRouteError, type FusionRo
 import { costFromBilling, FUSION_PRICE_FACTOR, PRICES_API_VERSION, scaleCost, ZERO_COST, type Cost } from "./pricing.ts";
 import { identityHeaders, turnHeaders } from "./identity.ts";
 import { createWebSocketStream, type OpenSocket } from "./responses-stream.ts";
+import { routingPrompt } from "./routing-prompt.ts";
 import { CHAT_COMPLETIONS_COMPAT, FUSION_MODEL_ID, fusionDefinition, modelDefinition, routeOf, type CatalogRow } from "./routes.ts";
 
 export const PROVIDER_ID = "github-copilot-compat";
@@ -55,11 +56,13 @@ function isRuntimeContext(message: Context["messages"][number]): boolean {
   const text = typeof message.content === "string" ? message.content : message.content.find(p => p.type === "text")?.text ?? "";
   return text.startsWith(RUNTIME_CONTEXT_LABEL);
 }
+// /auto gets only what the person wrote: see routing-prompt.ts.
 export function lastUserTurn(messages: Context["messages"]) {
   const last = messages.findLast(m => m.role === "user" && !isRuntimeContext(m));
   if (!last || last.role !== "user") return { prompt: "", hasImage: false };
   const parts = typeof last.content === "string" ? [{ type: "text" as const, text: last.content }] : last.content;
-  return { prompt: parts.map(p => p.type === "text" ? p.text : "").filter(Boolean).join("\n"), hasImage: parts.some(p => p.type === "image") };
+  const text = parts.map(p => p.type === "text" ? p.text : "").filter(Boolean).join("\n");
+  return { prompt: routingPrompt(text), hasImage: parts.some(p => p.type === "image") };
 }
 
 // A profile stored by secret reference reaches hooks as a marker such as "secretref-managed".

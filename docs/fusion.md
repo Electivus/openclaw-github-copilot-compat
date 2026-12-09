@@ -6,7 +6,7 @@
 
 ## Contract
 
-1. `POST {account api}/auto` with `X-GitHub-Api-Version: 2026-09-21` and the body `{ prompt: <first 2,000 characters of the last user message>, tier: "balance", fusion: true, has_image? }`. The reply has `selected_model.id`, `session_token`, `expires_at` (seconds; 24 hours measured) and `selection_reason`.
+1. `POST {account api}/auto` with `X-GitHub-Api-Version: 2026-09-21` and the body `{ prompt: <first 2,000 characters of the text the person wrote in the last user message>, tier: "balance", fusion: true, has_image? }`. The reply has `selected_model.id`, `session_token`, `expires_at` (seconds; 24 hours measured) and `selection_reason`.
 2. Every request of the session to the routed model carries `Copilot-Session-Token` and `X-GitHub-Api-Version: 2026-09-21`: on the WebSocket handshake for `ws:/responses` models, and as request headers on Chat Completions.
 3. The routed model's route comes from the account catalog, as for any other model. A pick with no route, such as Grok (Responses over HTTP only), ends the turn with an error that names the model. There is no fallback model and no HTTP substitution.
 
@@ -33,7 +33,9 @@ The plugin runs a Claude or Gemini pick on Chat Completions (OpenClaw's standard
 
 ## Routing input
 
-OpenClaw appends a runtime-context block as the last user message of an agent turn. Sent to `/auto`, that block made Copilot rate a complex task as "medium complexity" and pick a smaller model. The plugin routes on the last user message that is not that block: it checks the SDK marker `isRuntimeContextMessage` and OpenClaw's `"OpenClaw runtime context:\n"` label. The message keeps OpenClaw's timestamp prefix, as it appears in the transcript. With `OPENCLAW_COPILOT_COMPAT_DEBUG=1`, the plugin logs the length and the first 200 characters of the prompt it sends.
+OpenClaw appends a runtime-context block as the last user message of an agent turn. Sent to `/auto`, that block made Copilot rate a complex task as "medium complexity" and pick a smaller model. The plugin routes on the last user message that is not that block: it checks the SDK marker `isRuntimeContextMessage` and OpenClaw's `"OpenClaw runtime context:\n"` label.
+
+From that message, `/auto` gets only the text the person wrote. OpenClaw 2026.12.5 adds around it a timestamp prefix, context blocks whose header ends with the marker `⟦openclaw:ctx⟧` (the "Conversation info" block carries the sender's name and ids), the Control UI's working context, message-tool delivery hints and a channel's context block; channel monitors may wrap the text in an envelope with the sender's label and put earlier group messages before a current-message marker. The routed model still gets the whole message. The plugin SDK does not export OpenClaw's stripper, so `src/routing-prompt.ts` follows its rules with copies of its strings; a later OpenClaw that changes them can let some of that text through to `/auto` again, where it only affects the routing. With `OPENCLAW_COPILOT_COMPAT_DEBUG=1`, the plugin logs the length and the first 200 characters of the prompt it sends.
 
 ## Not available
 
