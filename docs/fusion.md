@@ -24,9 +24,11 @@ Measured on 2026-12-09 on a Copilot Business seat. Values are `copilot_usage.tok
 
 Every measured pair is 0.70 of the price without the token, cache reads and writes included. Messages accepts the session token too. The Pi extension had measured only Chat Completions.
 
+The prices without the token match the account catalog's list prices in credits per million tokens (`mai-code-2-flash` after its 50% promotion). The plugin therefore prices each Fusion turn at 0.70 of the routed model's catalog price (`FUSION_PRICE_FACTOR` in `src/pricing.ts`). That factor is this measurement, not a documented contract.
+
 ## Claude and Gemini picks
 
-The plugin runs a Claude or Gemini pick on Chat Completions (OpenClaw's standard transport) with the session headers, as it runs its non-Fusion Claude and Gemini models. Messages would also be billed at the Fusion price, but the plugin does not use it. On 2026-12-09 a Fusion session through the plugin routed to `claude-opus-5.5`: `POST /auto`, then `POST /chat/completions` with the session token, and the reply ended with `stop`. OpenClaw's Chat Completions transport does not expose `copilot_usage`, so that run has no per-token cost of its own.
+The plugin runs a Claude or Gemini pick on Chat Completions (OpenClaw's standard transport) with the session headers, as it runs its non-Fusion Claude and Gemini models. Messages would also be billed at the Fusion price, but the plugin does not use it. On 2026-12-09 a Fusion session through the plugin routed to `claude-opus-5.5`: `POST /auto`, then `POST /chat/completions` with the session token, and the reply ended with `stop`. OpenClaw's Chat Completions transport does not expose `copilot_usage`, so the cost OpenClaw shows for such a turn is the estimate above, not Copilot's billed amount.
 
 ## Routing input
 

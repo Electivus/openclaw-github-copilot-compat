@@ -62,6 +62,17 @@ On 2026-12-09, on a Copilot Business seat, the session token priced every measur
 
 **GitHub does not document `/auto` or the session token.** The contract was measured live and in [pi-github-copilot-compat](https://github.com/Electivus/pi-github-copilot-compat), and it can change. Only Fusion Standard is available. High and Max run inside the Copilot runtime and are not reachable this way. The route lives in memory: a running Gateway keeps a session's route until the token expires (24 hours), and each `openclaw agent --local` run routes again.
 
+## Cost
+
+OpenClaw shows each reply's cost from the model's price and the reply's token counts. Prices come from your account's `/models` catalog. Copilot lists them only when the catalog is requested with `X-GitHub-Api-Version: 2026-06-01`, so the plugin requests it a second time with that header and reads `billing.token_prices` from it. Routes and limits still come from the catalog without the header: the versioned one also advertises long-context windows (1,000,000 tokens on `gpt-6-luna` instead of 400,000), and the plugin does not adopt them.
+
+- The catalog lists whole credits per `batch_size` tokens, and a credit is USD 0.01, as [pi-github-copilot-compat](https://github.com/Electivus/pi-github-copilot-compat) documents. The plugin converts them to USD per million tokens. A free model lists a `batch_size` of 0 and every price at 0.
+- When the `long_context` tier has other prices than the `default` tier, a request whose prompt is above the default tier's `context_max` costs the long-context prices, for the whole request.
+- A running promotion in `billing.promo` (`discount_percent` until `ends_at`) is taken off every price. MAI Code 2 and MAI Code 2 Flash had a 50% promotion in December 2026, and the price measured without the Fusion token matched the discounted one.
+- A Fusion turn costs 0.70 of the routed model's price, because every Fusion request carries the session token. That is the discount measured on 2026-12-09 (see [Copilot Fusion](#copilot-fusion)), not a contract.
+
+The cost is an estimate from list prices, not Copilot's bill. The catalog drops the fraction of a credit (it lists 12 for `gpt-6-luna` cache writes, which Pi infers to be 12.5), and the plugin does not read Copilot's billed amounts (`copilot_usage`). If the priced catalog cannot be read, costs show 0.
+
 ## Debugging
 
 Set `OPENCLAW_COPILOT_COMPAT_DEBUG=1` in OpenClaw's environment to log, for each Fusion routing, the length and the first 200 characters of the text sent to `/auto`, and the chosen model with Copilot's `selection_reason`. Without the variable, the chosen model and the reason go to the debug log only. No token is logged.
@@ -70,7 +81,7 @@ Set `OPENCLAW_COPILOT_COMPAT_DEBUG=1` in OpenClaw's environment to log, for each
 
 - Reasoning items are not replayed between turns (`store: false`). Reasoning summaries appear as thinking when Copilot sends them.
 - Images inside tool results are sent as placeholder text.
-- Cost shows 0. Copilot reports usage in nano-AIU (`copilot_usage`) with no documented currency conversion, and OpenClaw's Chat Completions transport does not expose it. Token counts are reported.
+- Cost is an estimate from the catalog's list prices (see [Cost](#cost)). Copilot's billed amounts (`copilot_usage`) are not read; OpenClaw's Chat Completions transport does not expose them.
 - A compaction does not trigger a new Fusion routing yet.
 - Claude's one-hour prompt cache (`copilot_cache_control`) is not sent yet.
 

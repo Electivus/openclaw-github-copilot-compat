@@ -9,6 +9,7 @@ import { buildAssistantMessage, createEmptyTransportUsage } from "openclaw/plugi
 import { resolveGithubToken } from "./auth-store.ts";
 import { createCatalogCache, fetchCatalog, resolveAccountApi, CopilotHttpError, type HttpJson } from "./copilot-api.ts";
 import { createFusionRouter, FUSION_API_VERSION, FusionRouteError } from "./fusion.ts";
+import { costFromBilling, FUSION_PRICE_FACTOR, PRICES_API_VERSION, scaleCost, ZERO_COST, type Cost } from "./pricing.ts";
 import { identityHeaders, turnHeaders } from "./identity.ts";
 import { createWebSocketStream, type OpenSocket } from "./responses-stream.ts";
 import { CHAT_COMPLETIONS_COMPAT, FUSION_MODEL_ID, fusionDefinition, modelDefinition, routeOf, type CatalogRow } from "./routes.ts";
@@ -32,6 +33,8 @@ export type ProviderDeps = {
   debugPrompts?: boolean;
   // Test seam; production reads the aliased github-copilot sign-in.
   resolveToken?: typeof resolveGithubToken;
+  // Test seam for promotion end dates.
+  now?: () => number;
 };
 
 function stringHeaders(headers: Options["headers"]): Record<string, string> {
@@ -82,10 +85,25 @@ export function createCopilotProvider(deps: ProviderDeps): ProviderPlugin {
     process.stderr.write("[github-copilot-compat] " + message + "\n");
   };
   const cache = createCatalogCache();
+  const priceCache = createCatalogCache();
   const router = createFusionRouter();
   const ws = createWebSocketStream({ openSocket: deps.openSocket });
+  const now = deps.now ?? Date.now;
+  const accountKey = (baseUrl: string, token: string) => baseUrl + "#" + createHash("sha256").update(token).digest("hex");
   const rows = (baseUrl: string, token: string, signal?: AbortSignal) =>
-    cache(baseUrl + "#" + createHash("sha256").update(token).digest("hex"), () => fetchCatalog(deps.http, baseUrl, token, identity, signal));
+    cache(accountKey(baseUrl, token), () => fetchCatalog(deps.http, baseUrl, token, identity, signal));
+  // Prices come from a second, versioned catalog request: only that one lists billing. Its rows
+  // also advertise the long-context windows, which this provider does not adopt; routes and limits
+  // stay those of the unversioned catalog. Unreadable prices leave every cost at 0.
+  const prices = (baseUrl: string, token: string, signal?: AbortSignal): Promise<Map<string, Cost>> =>
+    priceCache(accountKey(baseUrl, token), () => fetchCatalog(deps.http, baseUrl, token, { ...identity, "X-GitHub-Api-Version": PRICES_API_VERSION }, signal))
+      .then(list => new Map(list.flatMap(row => {
+        const cost = typeof row.id === "string" ? costFromBilling(row.billing, now()) : undefined;
+        return cost ? [[row.id!, cost] as const] : [];
+      })), error => {
+        deps.log?.debug("Copilot prices unavailable: " + (error instanceof Error ? error.message : String(error)));
+        return new Map<string, Cost>();
+      });
   const rowFor = async (model: Model, token: string, id: string, signal?: AbortSignal): Promise<CatalogRow | undefined> =>
     (await rows(model.baseUrl, token, signal)).find(row => row.id === id);
 
@@ -118,7 +136,7 @@ export function createCopilotProvider(deps: ProviderDeps): ProviderPlugin {
     void (async () => {
       let inner;
       try {
-        const catalog = await rows(model.baseUrl, token, signal);
+        const [catalog, priced] = await Promise.all([rows(model.baseUrl, token, signal), prices(model.baseUrl, token, signal)]);
         const { prompt, hasImage } = lastUserTurn(context.messages);
         const route = await router.route({
           sessionId: options.sessionId!, prompt, hasImage, signal,
@@ -135,14 +153,15 @@ export function createCopilotProvider(deps: ProviderDeps): ProviderPlugin {
         const row = catalog.find(r => r.id === route.modelId)!;
         const routeKind = routeOf(row);
         if (routeKind.kind === "unsupported") throw new FusionRouteError(`Copilot Fusion picked ${route.modelId}, which this provider cannot reach`);
-        const definition = modelDefinition(row as CatalogRow & { id: string }, routeKind);
+        // Every request of the session carries the token, so every one is priced at the Fusion rate.
+        const definition = modelDefinition(row as CatalogRow & { id: string }, routeKind, scaleCost(priced.get(route.modelId) ?? ZERO_COST, FUSION_PRICE_FACTOR));
         const session = { "Copilot-Session-Token": route.sessionToken, "X-GitHub-Api-Version": FUSION_API_VERSION };
         const headers = { ...identity, ...turnHeaders(context.messages), ...stringHeaders(options.headers), ...session };
         if (routeKind.kind === "ws-responses") {
-          inner = ws({ ...model, compat: definition.compat, reasoning: definition.reasoning }, context, { ...options, apiKey: token }, { wireModel: route.modelId, headers });
+          inner = ws({ ...model, compat: definition.compat, reasoning: definition.reasoning, cost: definition.cost }, context, { ...options, apiKey: token }, { wireModel: route.modelId, headers });
         } else {
           // Claude and Gemini picks: OpenClaw's own Chat Completions transport, with the token.
-          const routed = { ...model, id: route.modelId, name: definition.name, api: "openai-completions", compat: { ...CHAT_COMPLETIONS_COMPAT, ...definition.compat }, reasoning: definition.reasoning, maxTokens: definition.maxTokens, contextWindow: definition.contextWindow } as Model;
+          const routed = { ...model, id: route.modelId, name: definition.name, api: "openai-completions", compat: { ...CHAT_COMPLETIONS_COMPAT, ...definition.compat }, reasoning: definition.reasoning, maxTokens: definition.maxTokens, contextWindow: definition.contextWindow, cost: definition.cost } as Model;
           inner = await deps.delegate(routed, context, { ...options, apiKey: token, headers });
         }
         for await (const event of inner) {
@@ -166,10 +185,11 @@ export function createCopilotProvider(deps: ProviderDeps): ProviderPlugin {
   // Account catalog projected to OpenClaw model definitions, plus the Fusion virtual model.
   const definitionsFor = async (token: string, signal?: AbortSignal) => {
     const baseUrl = await resolveAccountApi(deps.http, token, signal, deps.userUrl);
+    const [catalog, priced] = await Promise.all([rows(baseUrl, token, signal), prices(baseUrl, token, signal)]);
     const definitions = [];
-    for (const row of await rows(baseUrl, token, signal)) {
+    for (const row of catalog) {
       const route = routeOf(row);
-      if (route.kind !== "unsupported") definitions.push(modelDefinition(row as CatalogRow & { id: string }, route));
+      if (route.kind !== "unsupported") definitions.push(modelDefinition(row as CatalogRow & { id: string }, route, priced.get(row.id!)));
     }
     return { baseUrl, models: [...definitions, fusionDefinition(definitions.filter(d => d.api === "openai-responses"))] };
   };

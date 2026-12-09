@@ -31,3 +31,4 @@ export default definePluginEntry({
 export { createCopilotProvider } from "./src/provider.ts";
 export { routeOf, modelDefinition, fusionDefinition } from "./src/routes.ts";
 export { createFusionRouter, FusionRouteError } from "./src/fusion.ts";
+export { costFromBilling } from "./src/pricing.ts";

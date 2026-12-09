@@ -6,6 +6,7 @@
 
 - **Own id `github-copilot-compat`.** OpenClaw 2026.12.5 rejects a second owner for `github-copilot` (`src/plugins/registry-registrars-providers.ts`), and changing the native provider is not installable.
 - **Route per model** (`src/routes.ts`): a discriminated union, `ws-responses | chat-completions | unsupported`, computed from the account's `/models` row (endpoints, policy, streaming, tool calls). Never from the model name. A model that advertises `ws:/responses` runs on the WebSocket only.
+- **Prices** (`src/pricing.ts`): `billing.token_prices` from a second `/models` request with `X-GitHub-Api-Version: 2026-06-01`, the only one that lists billing. Credits per `batch_size` tokens at USD 0.01 a credit, converted to OpenClaw's USD per million, with a whole-request `tieredPricing` above the default tier's `context_max` when the long-context prices differ, and a running `billing.promo` discount. Routes and limits stay those of the unversioned request, whose windows are the default tier's. A Fusion turn is priced at 0.70 of the routed model (measured, see `docs/fusion.md`). The WebSocket stream prices its usage with the SDK's `calculateCost`; OpenClaw's Chat Completions transport does the same from the model's `cost`.
 - **Fusion session** (`src/fusion.ts`): the `routing | ready | compacted` state machine, keyed by OpenClaw's session id.
 - **Auth:** manifest `providerAuthAliases: { "github-copilot-compat": "github-copilot" }`. One sign-in with the native provider serves both. Runtime reads that profile through the public auth-store API (`src/auth-store.ts`) and resolves the account's API host with `/copilot_internal/user`, as the native provider does.
 
@@ -25,6 +26,6 @@ So the split is:
 
 - Reasoning items are not replayed (encrypted, `store: false`); reasoning summaries stream as thinking when Copilot sends them.
 - Images inside tool results are sent as a placeholder text.
-- Cost stays 0: Copilot reports `copilot_usage` in nano-AIU, with no documented currency conversion. Token usage comes from `response.completed`.
+- Cost is an estimate from list prices. Copilot's billed `copilot_usage` is not read; the catalog drops the fraction of a credit.
 - Fusion route state is per process: `agent --local` runs route again each time; a running Gateway keeps the session's route until it expires. Compaction does not yet trigger a reroute.
 - Claude's one-hour cache (`copilot_cache_control`, Pi reference) is not sent.

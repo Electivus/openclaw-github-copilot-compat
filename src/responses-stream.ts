@@ -3,7 +3,7 @@
 // OpenClaw's assistant-message stream. The standard openai-responses transport cannot
 // take this wire: its fetch comes only from the host (see docs/design.md).
 import type { StreamFn } from "openclaw/plugin-sdk/agent-core";
-import { createAssistantMessageEventStream, type Context, type ToolCall } from "openclaw/plugin-sdk/llm";
+import { calculateCost, createAssistantMessageEventStream, type Context, type ToolCall } from "openclaw/plugin-sdk/llm";
 import { buildAssistantMessage, createEmptyTransportUsage, stripSystemPromptCacheBoundary, transformTransportMessages } from "openclaw/plugin-sdk/provider-transport-runtime";
 import type { WebSocket } from "openclaw/plugin-sdk/websocket-runtime";
 import { runSocketTurn, WireError, type ServerEvent } from "./ws-wire.ts";
@@ -187,11 +187,15 @@ export function createWebSocketStream(deps: { openSocket: OpenSocket }) {
         if (typeof response.model === "string" && response.model !== model.id) message.responseModel = response.model;
         const usage = response.usage as Record<string, any> | undefined;
         if (usage) {
+          // input_tokens counts cache reads and writes; each has its own price.
           const cached = usage.input_tokens_details?.cached_tokens ?? 0;
-          message.usage.input = Math.max(0, (usage.input_tokens ?? 0) - cached);
+          const written = usage.input_tokens_details?.cache_write_tokens ?? 0;
+          message.usage.input = Math.max(0, (usage.input_tokens ?? 0) - cached - written);
           message.usage.cacheRead = cached;
+          message.usage.cacheWrite = written;
           message.usage.output = usage.output_tokens ?? 0;
-          message.usage.totalTokens = usage.total_tokens ?? message.usage.input + cached + message.usage.output;
+          message.usage.totalTokens = usage.total_tokens ?? message.usage.input + cached + written + message.usage.output;
+          calculateCost(model, message.usage);
         }
         if (terminal.type === "response.completed" && [...tools.values()].some(tool => !tool.done)) throw new WireError("Copilot completed with an unfinished tool call", true);
         if (terminal.type === "response.incomplete") {

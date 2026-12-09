@@ -1,4 +1,6 @@
 // The account's /models row decides how a model is reached. Never inferred from its name.
+import { ZERO_COST, type Cost } from "./pricing.ts";
+
 export type CatalogRow = {
   id?: string;
   name?: string;
@@ -7,6 +9,7 @@ export type CatalogRow = {
   model_picker_enabled?: boolean;
   policy?: { state?: string };
   supported_endpoints?: unknown;
+  billing?: unknown;
   capabilities?: {
     type?: string;
     limits?: { max_context_window_tokens?: number; max_output_tokens?: number };
@@ -49,13 +52,13 @@ export type ModelDefinition = {
   api: "openai-responses" | "openai-completions";
   reasoning: boolean;
   input: ("text" | "image")[];
-  cost: { input: number; output: number; cacheRead: number; cacheWrite: number };
+  cost: Cost;
   contextWindow: number;
   maxTokens: number;
   compat?: Record<string, unknown>;
 };
 
-export function modelDefinition(row: CatalogRow & { id: string }, route: Exclude<Route, { kind: "unsupported" }>): ModelDefinition {
+export function modelDefinition(row: CatalogRow & { id: string }, route: Exclude<Route, { kind: "unsupported" }>, cost: Cost = ZERO_COST): ModelDefinition {
   const supports = row.capabilities?.supports;
   const efforts = (supports?.reasoning_effort ?? []).filter(e => typeof e === "string");
   return {
@@ -64,8 +67,8 @@ export function modelDefinition(row: CatalogRow & { id: string }, route: Exclude
     api: route.kind === "ws-responses" ? "openai-responses" : "openai-completions",
     reasoning: efforts.length > 0,
     input: supports?.vision === false ? ["text"] : ["text", "image"],
-    // Copilot bills in AI units, not USD; per-token prices are not published here.
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    // USD per million tokens from the priced catalog (src/pricing.ts); 0 when it is unreadable.
+    cost,
     contextWindow: row.capabilities?.limits?.max_context_window_tokens ?? 128_000,
     maxTokens: row.capabilities?.limits?.max_output_tokens ?? 16_384,
     ...(route.kind === "chat-completions"
@@ -85,7 +88,8 @@ export function fusionDefinition(models: readonly ModelDefinition[]): ModelDefin
     api: "openai-responses",
     reasoning: true,
     input: ["text"],
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    // Priced per turn from the routed model (src/provider.ts).
+    cost: ZERO_COST,
     contextWindow: min(m => m.contextWindow, 128_000),
     maxTokens: min(m => m.maxTokens, 16_384),
   };
