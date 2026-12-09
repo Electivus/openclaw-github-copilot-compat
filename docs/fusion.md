@@ -1,0 +1,39 @@
+# Copilot Fusion Standard in github-copilot-compat
+
+`github-copilot-compat/fusion` asks Copilot which model to use and runs the session on it at the Fusion price.
+
+**GitHub does not document `/auto` or the session token.** The contract below was measured on 2026-12-09 and in [Electivus/pi-github-copilot-compat@2e1230d](https://github.com/Electivus/pi-github-copilot-compat/tree/2e1230d45327076cfa21ca3a787965317a6def67) (README section "Copilot Fusion", `fusion.ts`). It can change. Official background: [Copilot Fusion](https://docs.github.com/en/copilot/concepts/models/copilot-fusion).
+
+## Contract
+
+1. `POST {account api}/auto` with `X-GitHub-Api-Version: 2026-09-21` and the body `{ prompt: <first 2,000 characters of the last user message>, tier: "balance", fusion: true, has_image? }`. The reply has `selected_model.id`, `session_token`, `expires_at` (seconds; 24 hours measured) and `selection_reason`.
+2. Every request of the session to the routed model carries `Copilot-Session-Token` and `X-GitHub-Api-Version: 2026-09-21`: on the WebSocket handshake for `ws:/responses` models, and as request headers on Chat Completions.
+3. The routed model's route comes from the account catalog, as for any other model. A pick with no route, such as Grok (Responses over HTTP only), ends the turn with an error that names the model. There is no fallback model and no HTTP substitution.
+
+Router state (`src/fusion.ts`): `routing` (concurrent requests share one `/auto` call), `ready`, and `compacted` (routes again and keeps the old route if that fails). It lives in process memory, keyed by OpenClaw's session ID. An expired token routes again.
+
+## Measured prices
+
+Measured on 2026-12-09 on a Copilot Business seat. Values are `copilot_usage.token_details[].cost_per_batch`, in nano-AIU per million tokens.
+
+| Routed model | API | Without the token | With the Fusion token |
+| --- | --- | --- | --- |
+| mai-code-2-flash | Responses over WebSocket | input 5.0e9, output 2.5e10 | input 3.5e9, output 1.75e10 |
+| claude-opus-5.5 | `/chat/completions` | input 400e9, output 2000e9 | input 280e9, output 1400e9 |
+| claude-opus-5.5 | `/v1/messages` | input 400e9, output 2000e9 | input 280e9, output 1400e9 |
+
+Every measured pair is 0.70 of the price without the token, cache reads and writes included. Messages accepts the session token too. The Pi extension had measured only Chat Completions.
+
+## Claude and Gemini picks
+
+The plugin runs a Claude or Gemini pick on Chat Completions (OpenClaw's standard transport) with the session headers, as it runs its non-Fusion Claude and Gemini models. Messages would also be billed at the Fusion price, but the plugin does not use it. On 2026-12-09 a Fusion session through the plugin routed to `claude-opus-5.5`: `POST /auto`, then `POST /chat/completions` with the session token, and the reply ended with `stop`. OpenClaw's Chat Completions transport does not expose `copilot_usage`, so that run has no per-token cost of its own.
+
+## Routing input
+
+OpenClaw appends a runtime-context block as the last user message of an agent turn. Sent to `/auto`, that block made Copilot rate a complex task as "medium complexity" and pick a smaller model. The plugin routes on the last user message that is not that block: it checks the SDK marker `isRuntimeContextMessage` and OpenClaw's `"OpenClaw runtime context:\n"` label. The message keeps OpenClaw's timestamp prefix, as it appears in the transcript. With `OPENCLAW_COPILOT_COMPAT_DEBUG=1`, the plugin logs the length and the first 200 characters of the prompt it sends.
+
+## Not available
+
+- Fusion High and Max: they are multi-model orchestration inside the Copilot runtime and are not reachable through `/auto`.
+- Rerouting after a compaction.
+- Route state across process restarts. Each `openclaw agent --local` run routes again; a running Gateway keeps the route until it expires.

@@ -1,0 +1,30 @@
+# Design
+
+**Goal:** an installable OpenClaw provider for GitHub Copilot that streams Responses over WebSocket on models that advertise `ws:/responses`, runs Claude and Gemini on Chat Completions, and offers Copilot Fusion Standard, next to the unchanged native `github-copilot` provider.
+
+## Shape
+
+- **Own id `github-copilot-compat`.** OpenClaw 2026.12.5 rejects a second owner for `github-copilot` (`src/plugins/registry-registrars-providers.ts`), and changing the native provider is not installable.
+- **Route per model** (`src/routes.ts`): a discriminated union, `ws-responses | chat-completions | unsupported`, computed from the account's `/models` row (endpoints, policy, streaming, tool calls). Never from the model name. A model that advertises `ws:/responses` runs on the WebSocket only.
+- **Fusion session** (`src/fusion.ts`): the `routing | ready | compacted` state machine, keyed by OpenClaw's session id.
+- **Auth:** manifest `providerAuthAliases: { "github-copilot-compat": "github-copilot" }`. One sign-in with the native provider serves both. Runtime reads that profile through the public auth-store API (`src/auth-store.ts`) and resolves the account's API host with `/copilot_internal/user`, as the native provider does.
+
+## Why a custom Responses stream (option B), not the standard transport (option A)
+
+Rejected (A): OpenClaw's `openai-responses` transport takes its fetch only from the host (`createResponsesRequestFetch(model) ?? buildGuardedModelFetch(model)` → `host.buildModelFetch`, `packages/ai/src/transports/openai-responses-client.ts`). `StreamOptions` has no fetch or connector field, the transport factory is not exported to third-party plugins, and its native WebSocket mode is limited to official OpenAI endpoints. A plugin therefore cannot swap the wire under the standard Responses transport.
+
+So the split is:
+
+| Route | Transport |
+| --- | --- |
+| `ws-responses` | `createStreamFn` → `src/responses-stream.ts`: full history projected to Responses input, one socket per request via `openProviderWebSocket` (host proxy/TLS/SSRF policy), events reduced to OpenClaw's assistant stream |
+| `chat-completions` | OpenClaw's standard `openai-completions` transport; the plugin only adds headers in `wrapStreamFn` |
+| `fusion` | `createStreamFn`: `/auto`, then the routed model's route with `Copilot-Session-Token` and `X-GitHub-Api-Version: 2026-09-21` |
+
+## Not done
+
+- Reasoning items are not replayed (encrypted, `store: false`); reasoning summaries stream as thinking when Copilot sends them.
+- Images inside tool results are sent as a placeholder text.
+- Cost stays 0: Copilot reports `copilot_usage` in nano-AIU, with no documented currency conversion. Token usage comes from `response.completed`.
+- Fusion route state is per process: `agent --local` runs route again each time; a running Gateway keeps the session's route until it expires. Compaction does not yet trigger a reroute.
+- Claude's one-hour cache (`copilot_cache_control`, Pi reference) is not sent.

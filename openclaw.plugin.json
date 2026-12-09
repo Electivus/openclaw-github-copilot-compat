@@ -1,0 +1,25 @@
+{
+  "id": "github-copilot-compat",
+  "name": "GitHub Copilot (compat)",
+  "description": "GitHub Copilot models over Responses WebSocket and Chat Completions, plus Copilot Fusion Standard. Reuses the github-copilot login.",
+  "categories": [
+    "models"
+  ],
+  "providers": [
+    "github-copilot-compat"
+  ],
+  "providerAuthAliases": {
+    "github-copilot-compat": "github-copilot"
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "integrationId": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Copilot-Integration-Id sent to the Copilot API. Default vscode-chat; see the README section \"Client identity\"."
+      }
+    }
+  }
+}

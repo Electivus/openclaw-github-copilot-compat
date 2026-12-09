@@ -1,0 +1,504 @@
+{
+ "source": "live wss://<account api>/responses, 2026-12-09, mai-code-2-flash (the model Fusion routed to), same prompt, redacted",
+ "frames": [
+  {
+   "response": {
+    "access_programs": null,
+    "background": false,
+    "completed_at": null,
+    "created_at": 1796828534,
+    "error": null,
+    "frequency_penalty": 0,
+    "id": "[redacted]",
+    "incomplete_details": null,
+    "instructions": null,
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "metadata": "redacted",
+    "model": "mai-code-2-flash",
+    "moderation": null,
+    "object": "response",
+    "output": [],
+    "parallel_tool_calls": true,
+    "presence_penalty": 0,
+    "previous_response_id": null,
+    "prompt_cache_retention": "24h",
+    "reasoning": {
+     "context": "current_turn",
+     "effort": "none",
+     "mode": "standard",
+     "summary": null
+    },
+    "safety_identifier": "redacted",
+    "service_tier": "auto",
+    "status": "in_progress",
+    "store": false,
+    "temperature": 1,
+    "text": {
+     "format": {
+      "type": "text"
+     },
+     "verbosity": "medium"
+    },
+    "tool_choice": "auto",
+    "tool_usage": {
+     "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+       "image_tokens": 0,
+       "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+       "image_tokens": 0,
+       "text_tokens": 0
+      },
+      "total_tokens": 0
+     },
+     "web_search": {
+      "num_requests": 0
+     }
+    },
+    "tools": [],
+    "top_logprobs": 0,
+    "top_p": 0.98,
+    "truncation": "disabled",
+    "usage": null,
+    "user": "redacted"
+   },
+   "sequence_number": 0,
+   "type": "response.created"
+  },
+  {
+   "response": {
+    "access_programs": null,
+    "background": false,
+    "completed_at": null,
+    "created_at": 1796828534,
+    "error": null,
+    "frequency_penalty": 0,
+    "id": "[redacted]",
+    "incomplete_details": null,
+    "instructions": null,
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "metadata": "redacted",
+    "model": "mai-code-2-flash",
+    "moderation": null,
+    "object": "response",
+    "output": [],
+    "parallel_tool_calls": true,
+    "presence_penalty": 0,
+    "previous_response_id": null,
+    "prompt_cache_retention": "24h",
+    "reasoning": {
+     "context": "current_turn",
+     "effort": "none",
+     "mode": "standard",
+     "summary": null
+    },
+    "safety_identifier": "redacted",
+    "service_tier": "auto",
+    "status": "in_progress",
+    "store": false,
+    "temperature": 1,
+    "text": {
+     "format": {
+      "type": "text"
+     },
+     "verbosity": "medium"
+    },
+    "tool_choice": "auto",
+    "tool_usage": {
+     "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+       "image_tokens": 0,
+       "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+       "image_tokens": 0,
+       "text_tokens": 0
+      },
+      "total_tokens": 0
+     },
+     "web_search": {
+      "num_requests": 0
+     }
+    },
+    "tools": [],
+    "top_logprobs": 0,
+    "top_p": 0.98,
+    "truncation": "disabled",
+    "usage": null,
+    "user": "redacted"
+   },
+   "sequence_number": 1,
+   "type": "response.in_progress"
+  },
+  {
+   "item": {
+    "content": [],
+    "id": "[redacted]",
+    "phase": "final_answer",
+    "role": "assistant",
+    "status": "in_progress",
+    "type": "message"
+   },
+   "output_index": 0,
+   "sequence_number": 2,
+   "type": "response.output_item.added"
+  },
+  {
+   "content_index": 0,
+   "item_id": "[redacted]",
+   "output_index": 0,
+   "part": {
+    "annotations": [],
+    "logprobs": [],
+    "text": "",
+    "type": "output_text"
+   },
+   "sequence_number": 3,
+   "type": "response.content_part.added"
+  },
+  {
+   "content_index": 0,
+   "delta": "The",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 4,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " sky",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 5,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " looks",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 6,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " blue",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 7,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " because",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 8,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " molecules",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 9,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " in",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 10,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " the",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 11,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " atmosphere",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 12,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " scatter",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 13,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " shorter",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 14,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": "-w",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 15,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": "avelength",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 16,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " blue",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 17,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " light",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 18,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " more",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 19,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " strongly than",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 20,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " longer-w",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 21,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": "avelength red",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 22,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "delta": " light.",
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "obfuscation": "[omitted]",
+   "output_index": 0,
+   "sequence_number": 23,
+   "type": "response.output_text.delta"
+  },
+  {
+   "content_index": 0,
+   "item_id": "[redacted]",
+   "logprobs": [],
+   "output_index": 0,
+   "sequence_number": 24,
+   "text": "The sky looks blue because molecules in the atmosphere scatter shorter-wavelength blue light more strongly than longer-wavelength red light.",
+   "type": "response.output_text.done"
+  },
+  {
+   "content_index": 0,
+   "item_id": "[redacted]",
+   "output_index": 0,
+   "part": {
+    "annotations": [],
+    "logprobs": [],
+    "text": "The sky looks blue because molecules in the atmosphere scatter shorter-wavelength blue light more strongly than longer-wavelength red light.",
+    "type": "output_text"
+   },
+   "sequence_number": 25,
+   "type": "response.content_part.done"
+  },
+  {
+   "item": {
+    "content": [
+     {
+      "annotations": [],
+      "logprobs": [],
+      "text": "The sky looks blue because molecules in the atmosphere scatter shorter-wavelength blue light more strongly than longer-wavelength red light.",
+      "type": "output_text"
+     }
+    ],
+    "id": "[redacted]",
+    "phase": "final_answer",
+    "role": "assistant",
+    "status": "completed",
+    "type": "message"
+   },
+   "output_index": 0,
+   "sequence_number": 26,
+   "type": "response.output_item.done"
+  },
+  {
+   "response": {
+    "access_programs": null,
+    "background": false,
+    "completed_at": 1796828535,
+    "created_at": 1796828534,
+    "error": null,
+    "frequency_penalty": 0,
+    "id": "[redacted]",
+    "incomplete_details": null,
+    "instructions": null,
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "metadata": "redacted",
+    "model": "mai-code-2-flash",
+    "moderation": null,
+    "object": "response",
+    "output": [
+     {
+      "content": [
+       {
+        "annotations": [],
+        "logprobs": [],
+        "text": "The sky looks blue because molecules in the atmosphere scatter shorter-wavelength blue light more strongly than longer-wavelength red light.",
+        "type": "output_text"
+       }
+      ],
+      "id": "[redacted]",
+      "phase": "final_answer",
+      "role": "assistant",
+      "status": "completed",
+      "type": "message"
+     }
+    ],
+    "parallel_tool_calls": true,
+    "presence_penalty": 0,
+    "previous_response_id": null,
+    "prompt_cache_retention": "24h",
+    "reasoning": {
+     "context": "current_turn",
+     "effort": "none",
+     "mode": "standard",
+     "summary": null
+    },
+    "safety_identifier": "redacted",
+    "service_tier": "auto",
+    "status": "completed",
+    "store": false,
+    "temperature": 1,
+    "text": {
+     "format": {
+      "type": "text"
+     },
+     "verbosity": "medium"
+    },
+    "tool_choice": "auto",
+    "tool_usage": {
+     "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+       "image_tokens": 0,
+       "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+       "image_tokens": 0,
+       "text_tokens": 0
+      },
+      "total_tokens": 0
+     },
+     "web_search": {
+      "num_requests": 0
+     }
+    },
+    "tools": [],
+    "top_logprobs": 0,
+    "top_p": 0.98,
+    "truncation": "disabled",
+    "usage": {
+     "input_tokens": 17,
+     "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0
+     },
+     "output_tokens": 28,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "total_tokens": 45
+    },
+    "user": "redacted"
+   },
+   "sequence_number": 27,
+   "type": "response.completed"
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "@electivus/openclaw-github-copilot-compat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenClaw provider for GitHub Copilot: Responses over WebSocket, Claude and Gemini over Chat Completions, and Copilot Fusion Standard.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Electivus/openclaw-github-copilot-compat.git"
+  },
+  "engines": {
+    "node": ">=24.16.0 <25 || >=26.1.0"
+  },
+  "peerDependencies": {
+    "openclaw": ">=2026.12.5"
+  },
+  "scripts": {
+    "build": "sh scripts/build.sh",
+    "pack": "sh scripts/pack.sh",
+    "test": "node --test test/plugin/*.test.mjs",
+    "test:dist": "PLUGIN_UNDER_TEST=dist/index.js node --test test/plugin/*.test.mjs"
+  },
+  "openclaw": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "compat": {
+      "pluginApi": ">=2026.12.5",
+      "minGatewayVersion": "2026.12.5"
+    },
+    "build": {
+      "openclawVersion": "2026.12.5",
+      "pluginSdkVersion": "2026.12.5"
+    },
+    "runtimeExtensions": [
+      "./dist/index.js"
+    ]
+  },
+  "files": [
+    "dist/",
+    "index.ts",
+    "src/",
+    "openclaw.plugin.json",
+    "README.md",
+    "LICENSE"
+  ]
+}

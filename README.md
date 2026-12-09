@@ -1,0 +1,92 @@
+# GitHub Copilot compat provider for OpenClaw
+
+An [OpenClaw](https://github.com/openclaw/openclaw) provider plugin, `github-copilot-compat`, for GitHub Copilot. It runs next to OpenClaw's built-in `github-copilot` provider and does not change it.
+
+- **Responses over WebSocket** for the models whose account catalog advertises `ws:/responses` (GPT and MAI Code). One socket per request. If the socket fails, the turn ends with an error: the plugin never falls back to HTTP and never resends a request after sending it.
+- **Chat Completions** for the models that advertise `/chat/completions` and not `ws:/responses` (Claude and Gemini), through OpenClaw's standard transport.
+- **Copilot Fusion Standard** as the model `github-copilot-compat/fusion`.
+
+Each model's route comes from your account's `/models` catalog, never from its name. Models that offer Responses only over HTTP (Grok) are left out.
+
+The plugin exists for the same reason as [hermes-github-copilot-compat](https://github.com/Electivus/hermes-github-copilot-compat) and [pi-github-copilot-compat](https://github.com/Electivus/pi-github-copilot-compat): networks and organizations where the built-in provider's transports are blocked or refused, and only Chat Completions and Responses over WebSocket work.
+
+This is an independent project. It is not affiliated with, endorsed by, or supported by GitHub or the OpenClaw maintainers. It uses your own Copilot subscription, and your use of Copilot stays under GitHub's terms.
+
+## Requirements
+
+- OpenClaw 2026.12.5 or later.
+- A GitHub Copilot subscription on github.com. GHE.com accounts (`*.ghe.com`, data residency) are not supported.
+
+## Install
+
+Build a package and install it by copy:
+
+    git clone https://github.com/Electivus/openclaw-github-copilot-compat.git
+    cd openclaw-github-copilot-compat
+    sh scripts/pack.sh
+    openclaw plugins install .scratch/github-copilot-compat-0.1.0.tgz --force --accept-capabilities
+
+`scripts/pack.sh` bundles `index.ts` and `src/` into `dist/index.js` with the `bun` that ships with OpenClaw, then writes a ustar archive. Set `BUN=/path/to/bun` to use another `bun`. OpenClaw installs an archive only when it contains compiled JavaScript, and it rejects archives with a global PAX header, which `git archive` of a commit produces. `--force` confirms a local source outside ClawHub, and the installer warns that it cannot verify the archive's provenance.
+
+A running Gateway applies the plugin right away. Check it with `openclaw plugins inspect github-copilot-compat`.
+
+For development, link the checkout instead: `openclaw plugins install --link . --force --accept-capabilities`. When `dist/index.js` exists, OpenClaw loads it instead of `index.ts`, so run `sh scripts/build.sh` after each change or delete `dist/`.
+
+## Sign in
+
+The plugin reuses the built-in provider's sign-in through `providerAuthAliases`, so you sign in once. Use the Control UI (**Settings → Models → GitHub Copilot**), or this command while the Gateway is stopped:
+
+    openclaw models auth login-github-copilot
+
+The sign-in can end with "no eligible live model could be selected" when your organization refuses the built-in provider's client identity (see [Client identity](#client-identity)). The plugin still works. List its models:
+
+    openclaw models list --provider github-copilot-compat --refresh
+
+## Choose a model
+
+Use your account's model IDs with the provider prefix:
+
+    openclaw agent --model github-copilot-compat/gpt-6-luna --message "..."
+    openclaw agent --model github-copilot-compat/claude-sonnet-5.5 --message "..."
+    openclaw agent --model github-copilot-compat/fusion --message "..."
+
+## Client identity
+
+The plugin sends `Copilot-Integration-Id: vscode-chat` by default. OpenClaw's built-in provider sends `copilot-developer-cli`, the Copilot CLI integration, and an organization that disables the Copilot CLI policy answers its `/models` request with HTTP 403. Every other header is the one the built-in provider sends. Set another value in `plugins.entries.github-copilot-compat.config.integrationId`.
+
+## Copilot Fusion
+
+`fusion` asks Copilot's `/auto` endpoint for a model (`tier: "balance"`) and runs the session on that model with a session token: over WebSocket when the model advertises `ws:/responses`, over Chat Completions for Claude and Gemini. If Copilot picks a model that the plugin cannot reach, the turn ends with an error that names the model.
+
+On 2026-12-09, on a Copilot Business seat, the session token priced every measured pair at 70% of the model's list price: over WebSocket (`mai-code-2-flash`), and for Claude Opus 5.5 on both Chat Completions and Messages. GitHub documents a 30% discount on model costs with [Copilot Fusion](https://docs.github.com/en/copilot/concepts/models/copilot-fusion) on paid plans until 2026-12-31. Details: [docs/fusion.md](docs/fusion.md).
+
+**GitHub does not document `/auto` or the session token.** The contract was measured live and in [pi-github-copilot-compat](https://github.com/Electivus/pi-github-copilot-compat), and it can change. Only Fusion Standard is available. High and Max run inside the Copilot runtime and are not reachable this way. The route lives in memory: a running Gateway keeps a session's route until the token expires (24 hours), and each `openclaw agent --local` run routes again.
+
+## Debugging
+
+Set `OPENCLAW_COPILOT_COMPAT_DEBUG=1` in OpenClaw's environment to log, for each Fusion routing, the length and the first 200 characters of the text sent to `/auto`, and the chosen model with Copilot's `selection_reason`. Without the variable, the chosen model and the reason go to the debug log only. No token is logged.
+
+## Limitations
+
+- Reasoning items are not replayed between turns (`store: false`). Reasoning summaries appear as thinking when Copilot sends them.
+- Images inside tool results are sent as placeholder text.
+- Cost shows 0. Copilot reports usage in nano-AIU (`copilot_usage`) with no documented currency conversion, and OpenClaw's Chat Completions transport does not expose it. Token counts are reported.
+- A compaction does not trigger a new Fusion routing yet.
+- Claude's one-hour prompt cache (`copilot_cache_control`) is not sent yet.
+
+Design and rejected alternatives: [docs/design.md](docs/design.md).
+
+## Development
+
+The tests run offline against a loopback server, with synthetic credentials and redacted recordings of real Copilot traffic in `test/fixtures`. They need the `openclaw` package:
+
+    npm install --no-save --ignore-scripts openclaw@2026.12.5
+    npm test                                # against index.ts
+    npm run build && npm run test:dist      # against dist/index.js
+    sh scripts/pack.sh && sh scripts/verify-install.sh .scratch/github-copilot-compat-0.1.0.tgz
+
+`scripts/verify-install.sh` installs the archive by copy into a throwaway OpenClaw profile (`~/.openclaw-compat-pack-check`) and checks that the real loader loads it. It never touches your default profile. It uses the newest OpenClaw under `~/.openclaw/runtime`; set `OPENCLAW_PACKAGE` to another `openclaw` package directory.
+
+## License
+
+[MIT](LICENSE)

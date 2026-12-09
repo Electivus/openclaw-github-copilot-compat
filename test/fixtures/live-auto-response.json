@@ -1,0 +1,41 @@
+{
+ "source": "live POST <account api>/auto, 2026-12-09, tier balance, redacted; session_token replaced by the test",
+ "session_token": "[replaced]",
+ "tier": "balance",
+ "selected_model": {
+  "id": "mai-code-2-flash",
+  "name": "MAI Code 2 Flash",
+  "object": "model",
+  "vendor": "Microsoft",
+  "version": "mai-code-2-flash",
+  "model_picker_category": "lightweight",
+  "model_picker_price_category": "low",
+  "preview": false,
+  "supported_endpoints": [
+   "/chat/completions",
+   "/responses",
+   "ws:/responses"
+  ],
+  "billing": {
+   "promo": {
+    "discount_percent": 50,
+    "ends_at": "2027-05-18T00:00:00Z",
+    "id": "[redacted]",
+    "message": "Enjoy 50% off MAI Code 2 Flash.",
+    "show_banner": true
+   },
+   "token_prices": {
+    "batch_size": 1000000,
+    "default": {
+     "cache_read_price": 1,
+     "cache_write_price": 0,
+     "input_price": 10,
+     "output_price": 50
+    }
+   }
+  }
+ },
+ "expires_at": "[replaced: now + 86400]",
+ "multi_turn_mode": "model_cards",
+ "selection_reason": "Copilot Fusion selected MAI Code 2 Flash since the task has medium complexity."
+}
