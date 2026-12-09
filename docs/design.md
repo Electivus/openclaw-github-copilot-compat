@@ -19,14 +19,13 @@ So the split is:
 
 | Route | Transport |
 | --- | --- |
-| `ws-responses` | `createStreamFn` → `src/responses-stream.ts`: full history projected to Responses input, one socket per request via `openProviderWebSocket` (host proxy/TLS/SSRF policy), events reduced to OpenClaw's assistant stream. A reasoning model's request asks for `reasoning.encrypted_content`; each encrypted reasoning item is kept as a thinking block whose `thinkingSignature` is the item's JSON (OpenClaw's Responses convention) and is sent back, with `summary: []`, only when the assistant message came from the same wire model (`responseModel ?? model`). |
+| `ws-responses` | `createStreamFn` → `src/responses-stream.ts`: full history projected to Responses input, one socket per request via `openProviderWebSocket` (host proxy/TLS/SSRF policy), events reduced to OpenClaw's assistant stream. A reasoning model's request asks for `reasoning.encrypted_content`; each encrypted reasoning item is kept as a thinking block whose `thinkingSignature` is the item's JSON (OpenClaw's Responses convention) and is sent back, with `summary: []`, only when the assistant message came from the same wire model (`responseModel ?? model`). A tool result with images is sent as a list of `input_text` and `input_image` parts in `function_call_output.output`, as OpenClaw's own Responses transport does, when the model takes images. |
 | `chat-completions` | OpenClaw's standard `openai-completions` transport; the plugin adds headers in `wrapStreamFn`, and with long cache retention an `onPayload` step that marks Claude requests with `copilot_cache_control` |
 | `fusion` | `createStreamFn`: `/auto`, then the routed model's route with `Copilot-Session-Token` and `X-GitHub-Api-Version: 2026-09-21` |
 
 ## Not done
 
 - Reasoning summaries are shown, not sent back. Encrypted reasoning is not carried across a Fusion reroute.
-- Images inside tool results are sent as a placeholder text.
 - Chat Completions cost is an estimate from list prices: OpenClaw's transport does not expose `copilot_usage`. The catalog drops the fraction of a credit.
 - Fusion route state is per process: `agent --local` runs route again each time; a running Gateway keeps the session's route until it expires or OpenClaw compacts the session.
 - One-hour Claude cache writes are priced as ordinary cache writes: Copilot's `usage` does not tell them apart.

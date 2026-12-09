@@ -24,6 +24,21 @@ function toolResultText(content: readonly { type: string; text?: string }[]): st
   return parts.join("\n") || "(no output)";
 }
 
+const inputImage = (part: { mimeType: string; data: string }) => ({ type: "input_image", image_url: `data:${part.mimeType};base64,${part.data}`, detail: "auto" });
+
+// A tool result with images becomes a list of input_text and input_image parts, the Responses
+// format OpenClaw's own transport sends. A model without image input keeps the text form; OpenClaw's
+// transcript transform has already replaced its images with a placeholder.
+function toolResultOutput(content: Extract<Context["messages"][number], { role: "toolResult" }>["content"], model: Model): string | unknown[] {
+  if (!model.input.includes("image") || !content.some(part => part.type === "image")) return toolResultText(content);
+  const parts: unknown[] = [];
+  for (const part of content) {
+    if (part.type === "image") parts.push(inputImage(part));
+    else if (part.text) parts.push({ type: "input_text", text: part.text });
+  }
+  return parts;
+}
+
 // An encrypted reasoning item, as kept in a thinking block's thinkingSignature (OpenClaw's
 // convention for Responses reasoning). Summaries are not sent back.
 function reasoningItem(signature: string | undefined): { type: "reasoning"; id?: string; summary: []; encrypted_content: string } | undefined {
@@ -42,7 +57,7 @@ export function projectInput(context: Context, model: Model, wireModel = model.i
       const parts = typeof message.content === "string" ? [{ type: "text" as const, text: message.content }] : message.content;
       input.push({ role: "user", content: parts.map(part => part.type === "text"
         ? { type: "input_text", text: part.text }
-        : { type: "input_image", image_url: `data:${part.mimeType};base64,${part.data}`, detail: "auto" }) });
+        : inputImage(part)) });
     } else if (message.role === "assistant") {
       // Encrypted reasoning is bound to the model that produced it: send it back only to the same
       // wire model (a Fusion session can change models after a new routing).
@@ -68,7 +83,7 @@ export function projectInput(context: Context, model: Model, wireModel = model.i
       }
       flush();
     } else if (message.role === "toolResult") {
-      input.push({ type: "function_call_output", call_id: callId(message.toolCallId), output: toolResultText(message.content) });
+      input.push({ type: "function_call_output", call_id: callId(message.toolCallId), output: toolResultOutput(message.content, model) });
     }
   }
   return input;

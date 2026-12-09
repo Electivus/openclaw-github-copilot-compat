@@ -144,3 +144,30 @@ test('reasoning in a Fusion session goes back only while the session stays on th
   // /auto routed this session to mai-code-2-flash.
   assert.deepEqual(h.seen.frames[0].input.filter(item => item.type === 'reasoning'), [{ type: 'reasoning', id: 'rs_mai-code-2-flash', summary: [], encrypted_content: 'from-mai-code-2-flash' }]);
 });
+
+// Images in tool results: the Responses format takes a list of input_text and input_image parts as a
+// function_call_output's output, as OpenClaw's own Responses transport sends it.
+const screenshot = [
+  { role: 'user', content: 'What color is the screenshot?', timestamp: 0 },
+  assistant([{ type: 'toolCall', id: 'call_S1', name: 'screenshot', arguments: {} }]),
+  { role: 'toolResult', toolCallId: 'call_S1', toolName: 'screenshot', content: [{ type: 'text', text: 'Captured.' }, { type: 'image', data: 'AAAA', mimeType: 'image/png' }], isError: false, timestamp: 2 },
+];
+
+test('an image in a tool result goes out as an input_image part of the function_call_output', async t => {
+  const h = await harness(t, { onRequest: replay(reason) });
+  await h.run('gpt-6-luna', { messages: screenshot }, {}, { input: ['text', 'image'] });
+  assert.deepEqual(h.seen.frames[0].input.at(-1), { type: 'function_call_output', call_id: 'call_S1', output: [
+    { type: 'input_text', text: 'Captured.' },
+    { type: 'input_image', image_url: 'data:image/png;base64,AAAA', detail: 'auto' },
+  ] });
+  assert.equal(h.seen.handshakes[0]['copilot-vision-request'], 'true');
+});
+
+test('a model without image input gets the tool result as text, with no image data', async t => {
+  const h = await harness(t, { onRequest: replay(reason) });
+  await h.run('gpt-6-luna', { messages: screenshot }, {}, { input: ['text'] });
+  const output = h.seen.frames[0].input.at(-1).output;
+  assert.equal(typeof output, 'string');
+  assert.match(output, /^Captured\./);
+  assert.equal(output.includes('AAAA'), false);
+});

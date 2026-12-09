@@ -2,7 +2,7 @@
 
 An [OpenClaw](https://github.com/openclaw/openclaw) provider plugin, `github-copilot-compat`, for GitHub Copilot. It runs next to OpenClaw's built-in `github-copilot` provider and does not change it.
 
-- **Responses over WebSocket** for the models whose account catalog advertises `ws:/responses` (GPT and MAI Code). One socket per request. If the socket fails, the turn ends with an error: the plugin never falls back to HTTP and never resends a request after sending it. Requests are stateless (`store: false`), so the plugin asks for each reply's encrypted reasoning (`include: ["reasoning.encrypted_content"]`), keeps it in the reply's thinking block, and sends it back with the next request to the same model. It never sends reasoning to another model, including after a Fusion session moves to another model.
+- **Responses over WebSocket** for the models whose account catalog advertises `ws:/responses` (GPT and MAI Code). One socket per request. If the socket fails, the turn ends with an error: the plugin never falls back to HTTP and never resends a request after sending it. Requests are stateless (`store: false`), so the plugin asks for each reply's encrypted reasoning (`include: ["reasoning.encrypted_content"]`), keeps it in the reply's thinking block, and sends it back with the next request to the same model. It never sends reasoning to another model, including after a Fusion session moves to another model. An image in a tool result goes out as an `input_image` part of the `function_call_output` on models that take images.
 - **Chat Completions** for the models that advertise `/chat/completions` and not `ws:/responses` (Claude and Gemini), through OpenClaw's standard transport.
 - **Copilot Fusion Standard** as the model `github-copilot-compat/fusion`.
 
@@ -93,7 +93,6 @@ Set `OPENCLAW_COPILOT_COMPAT_DEBUG=1` in OpenClaw's environment to log, for each
 ## Limitations
 
 - Reasoning summaries appear as thinking when Copilot sends them; they are not sent back. A reply's reasoning without a summary shows as an empty thinking block that carries the encrypted item.
-- Images inside tool results are sent as placeholder text.
 - On Chat Completions (Claude, Gemini), cost is an estimate from the catalog's list prices (see [Cost](#cost)); OpenClaw's transport does not expose Copilot's billed amount.
 
 Design and rejected alternatives: [docs/design.md](docs/design.md).
