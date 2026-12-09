@@ -13,7 +13,7 @@ export const BASE = 'https://api.example-account.githubcopilot.com';
 // The day the fixtures were recorded: the MAI Code 2 promotion in the price fixture is running.
 export const NOW = Date.parse('2026-12-09T12:00:00Z');
 
-export async function harness(t, { onRequest = () => {}, autoReply, delegate, handshakeStatus, resolveToken = async () => TOKEN, pricesStatus = 200 } = {}) {
+export async function harness(t, { onRequest = () => {}, autoReply, delegate, handshakeStatus, resolveToken = async () => TOKEN, pricesStatus = 200, fusionRouter } = {}) {
   const catalog = (await fixture('live-catalog')).data;
   const priced = (await fixture('live-catalog-prices')).data;
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0, path: '/responses',
@@ -41,7 +41,7 @@ export async function harness(t, { onRequest = () => {}, autoReply, delegate, ha
   };
   const provider = createCopilotProvider({
     integrationId: 'vscode-chat', http, delegate: delegate ?? (() => { throw new Error('unexpected delegate'); }),
-    resolveToken, now: () => NOW,
+    resolveToken, now: () => NOW, fusionRouter,
     openSocket: ({ url, headers, signal }) => {
       seen.urls = [...(seen.urls ?? []), url];
       const local = 'http://127.0.0.1:' + port;

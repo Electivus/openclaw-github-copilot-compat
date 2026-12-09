@@ -10,7 +10,7 @@
 2. Every request of the session to the routed model carries `Copilot-Session-Token` and `X-GitHub-Api-Version: 2026-09-21`: on the WebSocket handshake for `ws:/responses` models, and as request headers on Chat Completions.
 3. The routed model's route comes from the account catalog, as for any other model. A pick with no route, such as Grok (Responses over HTTP only), ends the turn with an error that names the model. There is no fallback model and no HTTP substitution.
 
-Router state (`src/fusion.ts`): `routing` (concurrent requests share one `/auto` call), `ready`, and `compacted` (routes again and keeps the old route if that fails). It lives in process memory, keyed by OpenClaw's session ID. An expired token routes again.
+Router state (`src/fusion.ts`): `routing` (concurrent requests share one `/auto` call), `ready`, and `compacted` (routes again and keeps the old route if that fails). OpenClaw's `after_compaction` plugin hook moves a `ready` session to `compacted`, under the hook's `sessionId` and, when the compaction rotated the session, its `previousSessionId`. It lives in process memory, keyed by OpenClaw's session ID. An expired token routes again.
 
 ## Measured prices
 
@@ -37,5 +37,4 @@ OpenClaw appends a runtime-context block as the last user message of an agent tu
 ## Not available
 
 - Fusion High and Max: they are multi-model orchestration inside the Copilot runtime and are not reachable through `/auto`.
-- Rerouting after a compaction.
 - Route state across process restarts. Each `openclaw agent --local` run routes again; a running Gateway keeps the route until it expires.

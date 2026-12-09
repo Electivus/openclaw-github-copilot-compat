@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAssistantMessageEventStream } from 'openclaw/plugin-sdk/llm';
 import { harness, fixture, replay } from './harness.mjs';
+import { createFusionRouter, fusionAfterCompaction } from './subject.mjs';
 
 const liveAuto = await fixture('live-auto-response');
 const liveFrames = (await fixture('live-mai-code-2-flash')).frames;
@@ -75,3 +76,31 @@ for (const [label, extra] of [['labelled text', {}], ['SDK marker', { runtimeCon
     assert.equal(h.seen.http.find(r => r.path === '/auto').body.prompt, ciPrompt);
   });
 }
+
+// OpenClaw's after_compaction plugin hook (event, ctx with the session id) tells the plugin that a
+// session was compacted; its next Fusion turn routes again on the new last user message.
+test('fusion: after a compaction the next turn routes again; without one the route is kept', async t => {
+  const picks = ['mai-code-2-flash', 'gpt-6-luna'];
+  const router = createFusionRouter();
+  const h = await harness(t, { fusionRouter: router, autoReply: () => pick(picks.shift())(), onRequest: replay(liveFrames) });
+  const afterCompaction = fusionAfterCompaction(router);
+  await h.run('fusion', ask, { sessionId: 'c1' });
+  await afterCompaction({ messageCount: 4, compactedCount: 3 }, { sessionId: 'c1' });
+  await h.run('fusion', ask, { sessionId: 'c1' });
+  await h.run('fusion', ask, { sessionId: 'c1' });
+  assert.equal(h.seen.http.filter(r => r.path === '/auto').length, 2);
+  assert.deepEqual(h.seen.frames.map(f => f.model), ['mai-code-2-flash', 'gpt-6-luna', 'gpt-6-luna']);
+});
+
+test('fusion: a compaction that rotated the session marks the previous id; a failed routing after it keeps the old route', async t => {
+  let fail = false;
+  const router = createFusionRouter();
+  const h = await harness(t, { fusionRouter: router, autoReply: body => fail ? { status: 503, text: 'busy' } : pick('mai-code-2-flash')(body), onRequest: replay(liveFrames) });
+  await h.run('fusion', ask, { sessionId: 'old' });
+  await fusionAfterCompaction(router)({ messageCount: 4, compactedCount: 3, previousSessionId: 'old' }, { sessionId: 'new' });
+  fail = true;
+  const { result } = await h.run('fusion', ask, { sessionId: 'old' });
+  assert.equal(result.stopReason, 'stop');
+  assert.equal(h.seen.http.filter(r => r.path === '/auto').length, 2);
+  assert.deepEqual(h.seen.frames.map(f => f.model), ['mai-code-2-flash', 'mai-code-2-flash']);
+});

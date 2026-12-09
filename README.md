@@ -60,7 +60,7 @@ The plugin sends `Copilot-Integration-Id: vscode-chat` by default. OpenClaw's bu
 
 On 2026-12-09, on a Copilot Business seat, the session token priced every measured pair at 70% of the model's list price: over WebSocket (`mai-code-2-flash`), and for Claude Opus 5.5 on both Chat Completions and Messages. GitHub documents a 30% discount on model costs with [Copilot Fusion](https://docs.github.com/en/copilot/concepts/models/copilot-fusion) on paid plans until 2026-12-31. Details: [docs/fusion.md](docs/fusion.md).
 
-**GitHub does not document `/auto` or the session token.** The contract was measured live and in [pi-github-copilot-compat](https://github.com/Electivus/pi-github-copilot-compat), and it can change. Only Fusion Standard is available. High and Max run inside the Copilot runtime and are not reachable this way. The route lives in memory: a running Gateway keeps a session's route until the token expires (24 hours), and each `openclaw agent --local` run routes again.
+**GitHub does not document `/auto` or the session token.** The contract was measured live and in [pi-github-copilot-compat](https://github.com/Electivus/pi-github-copilot-compat), and it can change. Only Fusion Standard is available. High and Max run inside the Copilot runtime and are not reachable this way. The route lives in memory: a running Gateway keeps a session's route until the token expires (24 hours), and each `openclaw agent --local` run routes again. After OpenClaw compacts a session (its `after_compaction` plugin hook), the next turn asks `/auto` again with the last user message; if that routing fails, the session keeps its model.
 
 ## Cost
 
@@ -95,7 +95,6 @@ Set `OPENCLAW_COPILOT_COMPAT_DEBUG=1` in OpenClaw's environment to log, for each
 - Reasoning summaries appear as thinking when Copilot sends them; they are not sent back. A reply's reasoning without a summary shows as an empty thinking block that carries the encrypted item.
 - Images inside tool results are sent as placeholder text.
 - On Chat Completions (Claude, Gemini), cost is an estimate from the catalog's list prices (see [Cost](#cost)); OpenClaw's transport does not expose Copilot's billed amount.
-- A compaction does not trigger a new Fusion routing yet.
 
 Design and rejected alternatives: [docs/design.md](docs/design.md).
 

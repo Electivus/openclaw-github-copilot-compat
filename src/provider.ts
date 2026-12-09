@@ -8,7 +8,7 @@ import { isNonSecretApiKeyMarker } from "openclaw/plugin-sdk/provider-auth";
 import { buildAssistantMessage, createEmptyTransportUsage } from "openclaw/plugin-sdk/provider-transport-runtime";
 import { resolveGithubToken } from "./auth-store.ts";
 import { createCatalogCache, fetchCatalog, resolveAccountApi, CopilotHttpError, type HttpJson } from "./copilot-api.ts";
-import { createFusionRouter, FUSION_API_VERSION, FusionRouteError } from "./fusion.ts";
+import { createFusionRouter, FUSION_API_VERSION, FusionRouteError, type FusionRouter } from "./fusion.ts";
 import { costFromBilling, FUSION_PRICE_FACTOR, PRICES_API_VERSION, scaleCost, ZERO_COST, type Cost } from "./pricing.ts";
 import { identityHeaders, turnHeaders } from "./identity.ts";
 import { createWebSocketStream, type OpenSocket } from "./responses-stream.ts";
@@ -35,6 +35,8 @@ export type ProviderDeps = {
   resolveToken?: typeof resolveGithubToken;
   // Test seam for promotion end dates.
   now?: () => number;
+  // Shared with the after_compaction hook (index.ts), which marks compacted sessions.
+  fusionRouter?: FusionRouter;
 };
 
 function stringHeaders(headers: Options["headers"]): Record<string, string> {
@@ -104,7 +106,7 @@ export function createCopilotProvider(deps: ProviderDeps): ProviderPlugin {
   };
   const cache = createCatalogCache();
   const priceCache = createCatalogCache();
-  const router = createFusionRouter();
+  const router = deps.fusionRouter ?? createFusionRouter();
   const ws = createWebSocketStream({ openSocket: deps.openSocket });
   const now = deps.now ?? Date.now;
   const accountKey = (baseUrl: string, token: string) => baseUrl + "#" + createHash("sha256").update(token).digest("hex");
