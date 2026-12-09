@@ -1,0 +1,62 @@
+{
+ "source": "live wss://<account api>/responses, 2026-12-09, gpt-5.6-luna through OpenClaw: the response.completed event's usage and top-level copilot_usage; output and ids dropped",
+ "frames": [
+  {
+   "type": "response.completed",
+   "response": {
+    "status": "completed",
+    "model": "gpt-5.6-luna",
+    "output": [],
+    "usage": {
+     "input_tokens": 17637,
+     "input_tokens_details": {
+      "cache_write_tokens": 17634,
+      "cache_write_tokens_details": {
+       "ttl_12h_tokens": 0,
+       "ttl_30m_tokens": 17634
+      },
+      "cached_tokens": 0
+     },
+     "output_tokens": 47,
+     "output_tokens_details": {
+      "reasoning_tokens": 38
+     },
+     "total_tokens": 17684
+    }
+   },
+   "copilot_usage": {
+    "token_details": [
+     {
+      "batch_size": 1000000,
+      "cost_per_batch": 20000000000,
+      "model": "gpt-5.6-luna",
+      "token_count": 3,
+      "token_type": "input"
+     },
+     {
+      "batch_size": 1000000,
+      "cost_per_batch": 2000000000,
+      "model": "gpt-5.6-luna",
+      "token_count": 0,
+      "token_type": "cache_read"
+     },
+     {
+      "batch_size": 1000000,
+      "cost_per_batch": 25000000000,
+      "model": "gpt-5.6-luna",
+      "token_count": 17634,
+      "token_type": "cache_write"
+     },
+     {
+      "batch_size": 1000000,
+      "cost_per_batch": 120000000000,
+      "model": "gpt-5.6-luna",
+      "token_count": 47,
+      "token_type": "output"
+     }
+    ],
+    "total_nano_aiu": 446550000
+   }
+  }
+ ]
+}

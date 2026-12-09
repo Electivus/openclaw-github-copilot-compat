@@ -71,7 +71,7 @@ OpenClaw shows each reply's cost from the model's price and the reply's token co
 - A running promotion in `billing.promo` (`discount_percent` until `ends_at`) is taken off every price. MAI Code 2 and MAI Code 2 Flash had a 50% promotion in December 2026, and the price measured without the Fusion token matched the discounted one.
 - A Fusion turn costs 0.70 of the routed model's price, because every Fusion request carries the session token. That is the discount measured on 2026-12-09 (see [Copilot Fusion](#copilot-fusion)), not a contract.
 
-The cost is an estimate from list prices, not Copilot's bill. The catalog drops the fraction of a credit (it lists 12 for `gpt-6-luna` cache writes, which Pi infers to be 12.5), and the plugin does not read Copilot's billed amounts (`copilot_usage`). If the priced catalog cannot be read, costs show 0.
+On the WebSocket, Copilot reports each reply's billed amount in `copilot_usage.total_nano_aiu`, and the plugin records it as the reply's total cost (an AIU is a catalog credit, so USD 0.01). On 2026-12-09, for a `gpt-5.6-luna` reply, that amount (446,550,000 nano-AIU) equalled the catalog estimate (USD 0.0044655). On Chat Completions the cost is the estimate: OpenClaw's transport does not expose `copilot_usage`. The catalog drops the fraction of a credit (it lists 12 for `gpt-6-luna` cache writes, which Pi infers to be 12.5). If the priced catalog cannot be read, estimates show 0.
 
 ## Claude prompt cache
 
@@ -94,7 +94,7 @@ Set `OPENCLAW_COPILOT_COMPAT_DEBUG=1` in OpenClaw's environment to log, for each
 
 - Reasoning summaries appear as thinking when Copilot sends them; they are not sent back. A reply's reasoning without a summary shows as an empty thinking block that carries the encrypted item.
 - Images inside tool results are sent as placeholder text.
-- Cost is an estimate from the catalog's list prices (see [Cost](#cost)). Copilot's billed amounts (`copilot_usage`) are not read; OpenClaw's Chat Completions transport does not expose them.
+- On Chat Completions (Claude, Gemini), cost is an estimate from the catalog's list prices (see [Cost](#cost)); OpenClaw's transport does not expose Copilot's billed amount.
 - A compaction does not trigger a new Fusion routing yet.
 
 Design and rejected alternatives: [docs/design.md](docs/design.md).

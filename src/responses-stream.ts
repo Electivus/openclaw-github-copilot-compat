@@ -229,6 +229,14 @@ export function createWebSocketStream(deps: { openSocket: OpenSocket }) {
           message.usage.totalTokens = usage.total_tokens ?? message.usage.input + cached + written + message.usage.output;
           calculateCost(model, message.usage);
         }
+        // Copilot bills the reply in nano-AIU next to the response; an AIU is a catalog credit,
+        // USD 0.01. That billed amount replaces the estimate's total, as OpenClaw does for a
+        // provider-reported cost.
+        const billed = (terminal.copilot_usage as { total_nano_aiu?: unknown } | undefined)?.total_nano_aiu;
+        if (typeof billed === "number" && Number.isFinite(billed) && billed >= 0) {
+          message.usage.cost.total = billed / 1e11;
+          message.usage.cost.totalOrigin = "provider-billed";
+        }
         if (terminal.type === "response.completed" && [...tools.values()].some(tool => !tool.done)) throw new WireError("Copilot completed with an unfinished tool call", true);
         if (terminal.type === "response.incomplete") {
           message.content = message.content.filter(block => block.type !== "toolCall");

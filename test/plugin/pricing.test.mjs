@@ -82,6 +82,22 @@ test('WebSocket turn: cost from the model price and the reply usage, cache reads
   sameCost(r2.usage.cost.total, (500 * 0.1 + 200 * 0.01 + 300 * 0.12 + 10 * 0.5) / 1e6);
 });
 
+test('WebSocket turn: Copilot\'s billed total (copilot_usage) is the recorded cost, and the catalog estimate matches it', async t => {
+  const billed = (await fixture('live-gpt-5.6-luna-copilot-usage')).frames;
+  const h = await harness(t, { onRequest: replay(billed) });
+  const { cost } = (await h.provider.catalog.run(discovery)).provider.models.find(m => m.id === 'gpt-5.6-luna');
+  const { result } = await h.run('gpt-5.6-luna', { messages: [{ role: 'user', content: 'hi', timestamp: 0 }] }, {}, { cost });
+  // total_nano_aiu 446,550,000: 0.44655 credits at USD 0.01 each.
+  assert.equal(result.usage.cost.totalOrigin, 'provider-billed');
+  sameCost(result.usage.cost.total, 0.0044655);
+  const { input, output, cacheRead, cacheWrite } = result.usage.cost;
+  sameCost(input + output + cacheRead + cacheWrite, 0.0044655);
+
+  const unbilled = await harness(t, { onRequest: replay([{ ...billed[0], copilot_usage: undefined }]) });
+  const { result: estimate } = await unbilled.run('gpt-5.6-luna', { messages: [{ role: 'user', content: 'hi', timestamp: 0 }] }, {}, { cost });
+  assert.equal(estimate.usage.cost.totalOrigin, undefined);
+});
+
 const liveAuto = await fixture('live-auto-response');
 const pick = id => () => ({ status: 200, text: JSON.stringify({ ...liveAuto, selected_model: { ...liveAuto.selected_model, id }, session_token: 'synthetic-session-token', expires_at: Date.now() / 1000 + 86400 }) });
 const ask = { messages: [{ role: 'user', content: 'Explain why the sky looks blue.', timestamp: 0 }] };
