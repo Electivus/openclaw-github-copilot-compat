@@ -58,7 +58,7 @@ export type ModelDefinition = {
   compat?: Record<string, unknown>;
 };
 
-export function modelDefinition(row: CatalogRow & { id: string }, route: Exclude<Route, { kind: "unsupported" }>, cost: Cost = ZERO_COST): ModelDefinition {
+export function modelDefinition(row: CatalogRow & { id: string }, route: Exclude<Route, { kind: "unsupported" }>, cost: Cost = { ...ZERO_COST }): ModelDefinition {
   const supports = row.capabilities?.supports;
   const efforts = (supports?.reasoning_effort ?? []).filter(e => typeof e === "string");
   return {
@@ -89,7 +89,7 @@ export function fusionDefinition(models: readonly ModelDefinition[]): ModelDefin
     reasoning: true,
     input: ["text"],
     // Priced per turn from the routed model (src/provider.ts).
-    cost: ZERO_COST,
+    cost: { ...ZERO_COST },
     contextWindow: min(m => m.contextWindow, 128_000),
     maxTokens: min(m => m.maxTokens, 16_384),
   };
