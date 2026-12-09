@@ -7,6 +7,7 @@
 - **Own id `github-copilot-compat`.** OpenClaw 2026.12.5 rejects a second owner for `github-copilot` (`src/plugins/registry-registrars-providers.ts`), and changing the native provider is not installable.
 - **Route per model** (`src/routes.ts`): a discriminated union, `ws-responses | chat-completions | unsupported`, computed from the account's `/models` row (endpoints, policy, streaming, tool calls). Never from the model name. A model that advertises `ws:/responses` runs on the WebSocket only.
 - **Prices** (`src/pricing.ts`): `billing.token_prices` from a second `/models` request with `X-GitHub-Api-Version: 2026-06-01`, the only one that lists billing. Credits per `batch_size` tokens at USD 0.01 a credit, converted to OpenClaw's USD per million, with a whole-request `tieredPricing` above the default tier's `context_max` when the long-context prices differ, and a running `billing.promo` discount. Routes and limits stay those of the unversioned request, whose windows are the default tier's. A Fusion turn is priced at 0.70 of the routed model (measured, see `docs/fusion.md`). The WebSocket stream prices its usage with the SDK's `calculateCost`; OpenClaw's Chat Completions transport does the same from the model's `cost`.
+- **Claude one-hour cache** (`wrapStreamFn` in `src/provider.ts`): cache retention reaches the plugin through the hook's `extraParams` (`agents.*.params.cacheRetention`) or the turn's `cacheRetention` option; OpenClaw forwards the option to a stream only for providers whose cache it knows. With `long`, an `onPayload` step marks the system message and the last message with `copilot_cache_control: { type: "ephemeral", ttl: "1h" }` when the request's model is on Chat Completions and also lists `/v1/messages` in the catalog. The check runs per request, so a Fusion pick qualifies too.
 - **Fusion session** (`src/fusion.ts`): the `routing | ready | compacted` state machine, keyed by OpenClaw's session id.
 - **Auth:** manifest `providerAuthAliases: { "github-copilot-compat": "github-copilot" }`. One sign-in with the native provider serves both. Runtime reads that profile through the public auth-store API (`src/auth-store.ts`) and resolves the account's API host with `/copilot_internal/user`, as the native provider does.
 
@@ -19,7 +20,7 @@ So the split is:
 | Route | Transport |
 | --- | --- |
 | `ws-responses` | `createStreamFn` → `src/responses-stream.ts`: full history projected to Responses input, one socket per request via `openProviderWebSocket` (host proxy/TLS/SSRF policy), events reduced to OpenClaw's assistant stream |
-| `chat-completions` | OpenClaw's standard `openai-completions` transport; the plugin only adds headers in `wrapStreamFn` |
+| `chat-completions` | OpenClaw's standard `openai-completions` transport; the plugin adds headers in `wrapStreamFn`, and with long cache retention an `onPayload` step that marks Claude requests with `copilot_cache_control` |
 | `fusion` | `createStreamFn`: `/auto`, then the routed model's route with `Copilot-Session-Token` and `X-GitHub-Api-Version: 2026-09-21` |
 
 ## Not done
@@ -28,4 +29,4 @@ So the split is:
 - Images inside tool results are sent as a placeholder text.
 - Cost is an estimate from list prices. Copilot's billed `copilot_usage` is not read; the catalog drops the fraction of a credit.
 - Fusion route state is per process: `agent --local` runs route again each time; a running Gateway keeps the session's route until it expires. Compaction does not yet trigger a reroute.
-- Claude's one-hour cache (`copilot_cache_control`, Pi reference) is not sent.
+- One-hour Claude cache writes are priced as ordinary cache writes: Copilot's `usage` does not tell them apart.

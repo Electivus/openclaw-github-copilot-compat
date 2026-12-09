@@ -67,6 +67,24 @@ export function secretValue(value: string | undefined): string | undefined {
   return trimmed && !isNonSecretApiKeyMarker(trimmed) ? trimmed : undefined;
 }
 
+// OpenClaw's prompt-cache retention (agents.*.params.cacheRetention, or a turn's option). OpenClaw
+// hands it to the stream only for providers whose cache it knows, so the hook context carries it here.
+type Retention = "none" | "short" | "long";
+const retentionOf = (value: unknown): Retention | undefined =>
+  value === "none" || value === "short" || value === "long" ? value : undefined;
+
+// Copilot caches a Claude prompt for five minutes by itself. With long retention, mark the system
+// prompt and the last message so Copilot keeps the prefix up to each mark for one hour, at the higher
+// one-hour write price (as pi-github-copilot-compat does with PI_CACHE_RETENTION=long).
+function markOneHourCache(payload: unknown) {
+  const messages = (payload as { messages?: unknown } | null)?.messages;
+  if (!Array.isArray(messages)) return;
+  const system = messages.find(m => m?.role === "system" || m?.role === "developer");
+  for (const message of new Set([system, messages.at(-1)])) {
+    if (message && typeof message === "object") message.copilot_cache_control = { type: "ephemeral", ttl: "1h" };
+  }
+}
+
 function failedStream(model: Model, message: string, aborted = false) {
   const events = createAssistantMessageEventStream();
   const error = buildAssistantMessage({ model, content: [], stopReason: aborted ? "aborted" : "error", usage: createEmptyTransportUsage() });
@@ -181,6 +199,11 @@ export function createCopilotProvider(deps: ProviderDeps): ProviderPlugin {
     return events;
   };
 
+  const offersMessages = async (model: Model, token: string) => {
+    const row = await rowFor(model, token, model.id).catch(() => undefined);
+    return Array.isArray(row?.supported_endpoints) && row.supported_endpoints.includes("/v1/messages");
+  };
+
   const resolveToken = deps.resolveToken ?? resolveGithubToken;
   // Account catalog projected to OpenClaw model definitions, plus the Fusion virtual model.
   const definitionsFor = async (token: string, signal?: AbortSignal) => {
@@ -240,10 +263,23 @@ export function createCopilotProvider(deps: ProviderDeps): ProviderPlugin {
     wrapStreamFn: ctx => {
       const inner = ctx.streamFn;
       if (!inner) return undefined;
-      return (model, context, options) => inner(model, context, {
-        ...options,
-        headers: { ...identity, ...turnHeaders(context.messages), ...options?.headers },
-      });
+      const configured = retentionOf(ctx.extraParams?.cacheRetention);
+      return (model, context, options) => {
+        const token = secretValue(options?.apiKey);
+        const longCache = (retentionOf(options?.cacheRetention) ?? configured) === "long" && !!token;
+        const next = options?.onPayload;
+        return inner(model, context, {
+          ...options,
+          headers: { ...identity, ...turnHeaders(context.messages), ...options?.headers },
+          // The request's own model decides: a Fusion session learns it only after routing. Only
+          // Chat Completions models that also offer Anthropic Messages (Claude) take the mark.
+          ...(longCache ? { onPayload: async (payload: unknown, payloadModel: Model) => {
+            if (payloadModel.api === "openai-completions" && await offersMessages(payloadModel, token!)) markOneHourCache(payload);
+            const replaced = await next?.(payload, payloadModel);
+            return replaced === undefined ? payload : replaced;
+          } } : {}),
+        });
+      };
     },
   } as ProviderPlugin;
 }

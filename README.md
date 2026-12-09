@@ -73,6 +73,19 @@ OpenClaw shows each reply's cost from the model's price and the reply's token co
 
 The cost is an estimate from list prices, not Copilot's bill. The catalog drops the fraction of a credit (it lists 12 for `gpt-6-luna` cache writes, which Pi infers to be 12.5), and the plugin does not read Copilot's billed amounts (`copilot_usage`). If the priced catalog cannot be read, costs show 0.
 
+## Claude prompt cache
+
+Copilot caches a Claude prompt for five minutes by itself. With OpenClaw's long cache retention, the plugin marks the system prompt and the last message of each Chat Completions request to a model that also lists `/v1/messages` (the Claude models) with `copilot_cache_control: { "type": "ephemeral", "ttl": "1h" }`, as [pi-github-copilot-compat](https://github.com/Electivus/pi-github-copilot-compat) does. Copilot then keeps the prefix up to each mark for one hour. Turn it on per model or for every model:
+
+    agents:
+      defaults:
+        models:
+          "github-copilot-compat/claude-sonnet-5.5":
+            params:
+              cacheRetention: "long"
+
+A Fusion session routed to Claude gets the marks too. Pi measured a one-hour write at twice the input price, against 1.25 times for the five-minute cache, so long retention pays off when a session pauses for more than five minutes. GitHub does not document `ttl` on Chat Completions. OpenClaw's cost estimate counts these writes as ordinary cache writes, because Copilot's `usage` does not say which writes last an hour.
+
 ## Debugging
 
 Set `OPENCLAW_COPILOT_COMPAT_DEBUG=1` in OpenClaw's environment to log, for each Fusion routing, the length and the first 200 characters of the text sent to `/auto`, and the chosen model with Copilot's `selection_reason`. Without the variable, the chosen model and the reason go to the debug log only. No token is logged.
@@ -83,7 +96,6 @@ Set `OPENCLAW_COPILOT_COMPAT_DEBUG=1` in OpenClaw's environment to log, for each
 - Images inside tool results are sent as placeholder text.
 - Cost is an estimate from the catalog's list prices (see [Cost](#cost)). Copilot's billed amounts (`copilot_usage`) are not read; OpenClaw's Chat Completions transport does not expose them.
 - A compaction does not trigger a new Fusion routing yet.
-- Claude's one-hour prompt cache (`copilot_cache_control`) is not sent yet.
 
 Design and rejected alternatives: [docs/design.md](docs/design.md).
 
