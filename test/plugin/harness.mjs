@@ -30,6 +30,8 @@ export async function harness(t, { onRequest = () => {}, autoReply, delegate, ha
   const http = async (url, init) => {
     const u = new URL(url);
     seen.http.push({ method: init.method, path: u.pathname, headers: init.headers, body: init.body && JSON.parse(init.body) });
+    // As Copilot answers a bearer that is not a GitHub sign-in (seen live from the /models request).
+    if ((u.pathname === '/models' || u.pathname === '/copilot_internal/user') && init.headers.Authorization !== 'Bearer ' + TOKEN) return { status: 400, text: 'bad request: Authorization header is badly formatted' };
     if (u.pathname === '/copilot_internal/user') return { status: 200, text: JSON.stringify({ endpoints: { api: BASE } }) };
     // Copilot lists billing only on the versioned catalog request.
     if (u.pathname === '/models' && init.headers['X-GitHub-Api-Version'] === '2026-06-01') return { status: pricesStatus, text: pricesStatus === 200 ? JSON.stringify({ data: priced }) : 'unavailable' };

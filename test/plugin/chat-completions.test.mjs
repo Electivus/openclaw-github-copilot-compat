@@ -35,7 +35,9 @@ async function send(t, id, { extraParams, options = {} } = {}) {
   const h = await harness(t);
   const chat = await chatCompletionsServer(t);
   const model = { ...h.model(id, 'openai-completions'), baseUrl: chat.baseUrl, compat: { supportsStore: false, supportsDeveloperRole: false, supportsUsageInStreaming: false, maxTokensField: 'max_tokens' } };
-  const stream = await h.provider.wrapStreamFn({ streamFn: streamSimple, extraParams })(model, conversation, { apiKey: TOKEN, ...options });
+  // On Chat Completions the host keeps the request credential to its own fetch: options.apiKey is
+  // not the GitHub sign-in. The plugin reads the sign-in itself (harness resolveToken).
+  const stream = await h.provider.wrapStreamFn({ streamFn: streamSimple, extraParams })(model, conversation, { apiKey: 'host-request-credential', ...options });
   await stream.result();
   return chat.bodies[0];
 }

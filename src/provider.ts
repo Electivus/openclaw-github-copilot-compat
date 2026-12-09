@@ -199,8 +199,8 @@ export function createCopilotProvider(deps: ProviderDeps): ProviderPlugin {
     return events;
   };
 
-  const offersMessages = async (model: Model, token: string) => {
-    const row = await rowFor(model, token, model.id).catch(() => undefined);
+  const offersMessages = async (model: Model, token: string | undefined) => {
+    const row = token ? await rowFor(model, token, model.id).catch(() => undefined) : undefined;
     return Array.isArray(row?.supported_endpoints) && row.supported_endpoints.includes("/v1/messages");
   };
 
@@ -264,9 +264,12 @@ export function createCopilotProvider(deps: ProviderDeps): ProviderPlugin {
       const inner = ctx.streamFn;
       if (!inner) return undefined;
       const configured = retentionOf(ctx.extraParams?.cacheRetention);
+      // The catalog lookup needs the GitHub sign-in itself: on Chat Completions the host keeps the
+      // request credential to its own fetch, and options.apiKey is not usable against /models.
+      let signIn: Promise<string | undefined> | undefined;
+      const githubToken = () => signIn ??= resolveToken({ agentDir: ctx.agentDir, config: ctx.config }).catch(() => undefined);
       return (model, context, options) => {
-        const token = secretValue(options?.apiKey);
-        const longCache = (retentionOf(options?.cacheRetention) ?? configured) === "long" && !!token;
+        const longCache = (retentionOf(options?.cacheRetention) ?? configured) === "long";
         const next = options?.onPayload;
         return inner(model, context, {
           ...options,
@@ -274,7 +277,7 @@ export function createCopilotProvider(deps: ProviderDeps): ProviderPlugin {
           // The request's own model decides: a Fusion session learns it only after routing. Only
           // Chat Completions models that also offer Anthropic Messages (Claude) take the mark.
           ...(longCache ? { onPayload: async (payload: unknown, payloadModel: Model) => {
-            if (payloadModel.api === "openai-completions" && await offersMessages(payloadModel, token!)) markOneHourCache(payload);
+            if (payloadModel.api === "openai-completions" && await offersMessages(payloadModel, await githubToken())) markOneHourCache(payload);
             const replaced = await next?.(payload, payloadModel);
             return replaced === undefined ? payload : replaced;
           } } : {}),
