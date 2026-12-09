@@ -3,7 +3,7 @@
 // OpenClaw's assistant-message stream. The standard openai-responses transport cannot
 // take this wire: its fetch comes only from the host (see docs/design.md).
 import type { StreamFn } from "openclaw/plugin-sdk/agent-core";
-import { createAssistantMessageEventStream, type Context, type ToolCall } from "openclaw/plugin-sdk/llm";
+import { calculateCost, createAssistantMessageEventStream, type Context, type ToolCall } from "openclaw/plugin-sdk/llm";
 import { buildAssistantMessage, createEmptyTransportUsage, stripSystemPromptCacheBoundary, transformTransportMessages } from "openclaw/plugin-sdk/provider-transport-runtime";
 import type { WebSocket } from "openclaw/plugin-sdk/websocket-runtime";
 import { runSocketTurn, WireError, type ServerEvent } from "./ws-wire.ts";
@@ -24,15 +24,44 @@ function toolResultText(content: readonly { type: string; text?: string }[]): st
   return parts.join("\n") || "(no output)";
 }
 
-export function projectInput(context: Context, model: Model): unknown[] {
+const inputImage = (part: { mimeType: string; data: string }) => ({ type: "input_image", image_url: `data:${part.mimeType};base64,${part.data}`, detail: "auto" });
+
+// A tool result with images becomes a list of input_text and input_image parts, the Responses
+// format OpenClaw's own transport sends. A model without image input keeps the text form; OpenClaw's
+// transcript transform has already replaced its images with a placeholder.
+function toolResultOutput(content: Extract<Context["messages"][number], { role: "toolResult" }>["content"], model: Model): string | unknown[] {
+  if (!model.input.includes("image") || !content.some(part => part.type === "image")) return toolResultText(content);
+  const parts: unknown[] = [];
+  for (const part of content) {
+    if (part.type === "image") parts.push(inputImage(part));
+    else if (part.text) parts.push({ type: "input_text", text: part.text });
+  }
+  return parts;
+}
+
+// An encrypted reasoning item, as kept in a thinking block's thinkingSignature (OpenClaw's
+// convention for Responses reasoning). Summaries are not sent back.
+function reasoningItem(signature: string | undefined): { type: "reasoning"; id?: string; summary: []; encrypted_content: string } | undefined {
+  if (!signature) return undefined;
+  let item: unknown;
+  try { item = JSON.parse(signature); } catch { return undefined; }
+  const r = item as { type?: unknown; id?: unknown; encrypted_content?: unknown } | null;
+  if (r?.type !== "reasoning" || typeof r.encrypted_content !== "string" || !r.encrypted_content) return undefined;
+  return { type: "reasoning", ...(typeof r.id === "string" && r.id ? { id: r.id } : {}), summary: [], encrypted_content: r.encrypted_content };
+}
+
+export function projectInput(context: Context, model: Model, wireModel = model.id): unknown[] {
   const input: unknown[] = [];
   for (const message of transformTransportMessages(context.messages, model)) {
     if (message.role === "user") {
       const parts = typeof message.content === "string" ? [{ type: "text" as const, text: message.content }] : message.content;
       input.push({ role: "user", content: parts.map(part => part.type === "text"
         ? { type: "input_text", text: part.text }
-        : { type: "input_image", image_url: `data:${part.mimeType};base64,${part.data}`, detail: "auto" }) });
+        : inputImage(part)) });
     } else if (message.role === "assistant") {
+      // Encrypted reasoning is bound to the model that produced it: send it back only to the same
+      // wire model (a Fusion session can change models after a new routing).
+      const sameWireModel = message.provider === model.provider && (message.responseModel ?? message.model) === wireModel;
       let text: string[] = [];
       const flush = () => {
         if (text.length) input.push({ type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text: text.join(""), annotations: [] }] });
@@ -44,11 +73,17 @@ export function projectInput(context: Context, model: Model): unknown[] {
           flush();
           input.push({ type: "function_call", call_id: callId(block.id), name: block.name, arguments: JSON.stringify(block.arguments ?? {}) });
         }
-        // Thinking is not replayed: reasoning items are encrypted and not stored (store: false).
+        else if (block.type === "thinking" && sameWireModel) {
+          const reasoning = reasoningItem(block.thinkingSignature);
+          if (reasoning) {
+            flush();
+            input.push(reasoning);
+          }
+        }
       }
       flush();
     } else if (message.role === "toolResult") {
-      input.push({ type: "function_call_output", call_id: callId(message.toolCallId), output: toolResultText(message.content) });
+      input.push({ type: "function_call_output", call_id: callId(message.toolCallId), output: toolResultOutput(message.content, model) });
     }
   }
   return input;
@@ -63,7 +98,9 @@ export function buildRequest(context: Context, model: Model, wireModel: string, 
     store: false,
     stream: true,
     ...(system ? { instructions: system } : {}),
-    input: projectInput(context, model),
+    input: projectInput(context, model, wireModel),
+    // store is false, so reasoning continues across turns only if its encrypted form comes back.
+    ...(model.reasoning ? { include: ["reasoning.encrypted_content"] } : {}),
     ...(context.tools?.length ? { tools: context.tools.map(tool => ({ type: "function", name: tool.name, description: tool.description, parameters: tool.parameters, strict: false })), tool_choice: "auto" } : {}),
     ...(level && efforts?.includes(level) ? { reasoning: { effort: level } } : {}),
     ...(options?.maxTokens ? { max_output_tokens: options.maxTokens } : {}),
@@ -171,9 +208,19 @@ export function createWebSocketStream(deps: { openSocket: OpenSocket }) {
                   tool.done = true;
                   events.push({ type: "toolcall_end", contentIndex: tool.index, toolCall: tool.call, partial: message });
                 } else if (item?.type === "reasoning") {
-                  const index = thinking.get(String(item.id));
+                  const encrypted = typeof item.encrypted_content === "string" && item.encrypted_content ? item.encrypted_content : undefined;
+                  let index = thinking.get(String(item.id));
+                  // Most replies carry no summary: keep the encrypted item in a thinking block of its own.
+                  if (index === undefined && encrypted) {
+                    index = message.content.push({ type: "thinking", thinking: "" }) - 1;
+                    thinking.set(String(item.id), index);
+                    events.push({ type: "thinking_start", contentIndex: index, partial: message });
+                  }
                   const block = index === undefined ? undefined : message.content[index];
-                  if (block?.type === "thinking") events.push({ type: "thinking_end", contentIndex: index!, content: block.thinking, partial: message });
+                  if (block?.type === "thinking") {
+                    if (encrypted) block.thinkingSignature = JSON.stringify({ type: "reasoning", ...(typeof item.id === "string" ? { id: item.id } : {}), summary: [], encrypted_content: encrypted });
+                    events.push({ type: "thinking_end", contentIndex: index!, content: block.thinking, partial: message });
+                  }
                 }
                 break;
               default:
@@ -187,11 +234,23 @@ export function createWebSocketStream(deps: { openSocket: OpenSocket }) {
         if (typeof response.model === "string" && response.model !== model.id) message.responseModel = response.model;
         const usage = response.usage as Record<string, any> | undefined;
         if (usage) {
+          // input_tokens counts cache reads and writes; each has its own price.
           const cached = usage.input_tokens_details?.cached_tokens ?? 0;
-          message.usage.input = Math.max(0, (usage.input_tokens ?? 0) - cached);
+          const written = usage.input_tokens_details?.cache_write_tokens ?? 0;
+          message.usage.input = Math.max(0, (usage.input_tokens ?? 0) - cached - written);
           message.usage.cacheRead = cached;
+          message.usage.cacheWrite = written;
           message.usage.output = usage.output_tokens ?? 0;
-          message.usage.totalTokens = usage.total_tokens ?? message.usage.input + cached + message.usage.output;
+          message.usage.totalTokens = usage.total_tokens ?? message.usage.input + cached + written + message.usage.output;
+          calculateCost(model, message.usage);
+        }
+        // Copilot bills the reply in nano-AIU next to the response; an AIU is a catalog credit,
+        // USD 0.01. That billed amount replaces the estimate's total, as OpenClaw does for a
+        // provider-reported cost.
+        const billed = (terminal.copilot_usage as { total_nano_aiu?: unknown } | undefined)?.total_nano_aiu;
+        if (typeof billed === "number" && Number.isFinite(billed) && billed >= 0) {
+          message.usage.cost.total = billed / 1e11;
+          message.usage.cost.totalOrigin = "provider-billed";
         }
         if (terminal.type === "response.completed" && [...tools.values()].some(tool => !tool.done)) throw new WireError("Copilot completed with an unfinished tool call", true);
         if (terminal.type === "response.incomplete") {

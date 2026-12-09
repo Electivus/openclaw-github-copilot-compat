@@ -1,0 +1,845 @@
+{
+ "source": "live GET <account api>/models with X-GitHub-Api-Version 2026-06-01, 2026-12-09, vscode-chat identity; fields reduced to id and the billing prices the plugin reads",
+ "data": [
+  {
+   "id": "claude-haiku-5.5",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 1,
+      "cache_write_1h_price": 20,
+      "cache_write_price": 12,
+      "context_max": 100000,
+      "input_price": 10,
+      "output_price": 50
+     },
+     "long_context": {
+      "cache_price": 5,
+      "cache_write_1h_price": 100,
+      "cache_write_price": 62,
+      "context_max": 936000,
+      "input_price": 50,
+      "output_price": 250
+     },
+     "preferred_tier": "long_context"
+    }
+   }
+  },
+  {
+   "id": "claude-opus-5.5",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 20,
+      "cache_write_1h_price": 800,
+      "cache_write_price": 500,
+      "context_max": 200000,
+      "input_price": 400,
+      "output_price": 2000
+     },
+     "long_context": {
+      "cache_price": 20,
+      "cache_write_1h_price": 800,
+      "cache_write_price": 500,
+      "context_max": 1000000,
+      "input_price": 400,
+      "output_price": 2000
+     }
+    }
+   }
+  },
+  {
+   "id": "claude-opus-5",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 50,
+      "cache_write_1h_price": 1000,
+      "cache_write_price": 625,
+      "context_max": 200000,
+      "input_price": 500,
+      "output_price": 2500
+     },
+     "long_context": {
+      "cache_price": 50,
+      "cache_write_1h_price": 1000,
+      "cache_write_price": 625,
+      "context_max": 936000,
+      "input_price": 500,
+      "output_price": 2500
+     }
+    }
+   }
+  },
+  {
+   "id": "claude-sonnet-5.5",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 10,
+      "cache_write_1h_price": 400,
+      "cache_write_price": 250,
+      "context_max": 200000,
+      "input_price": 200,
+      "output_price": 1000
+     },
+     "long_context": {
+      "cache_price": 10,
+      "cache_write_1h_price": 400,
+      "cache_write_price": 250,
+      "context_max": 936000,
+      "input_price": 200,
+      "output_price": 1000
+     }
+    }
+   }
+  },
+  {
+   "id": "claude-sonnet-5",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 20,
+      "cache_write_1h_price": 400,
+      "cache_write_price": 250,
+      "context_max": 200000,
+      "input_price": 200,
+      "output_price": 1000
+     },
+     "long_context": {
+      "cache_price": 20,
+      "cache_write_1h_price": 400,
+      "cache_write_price": 250,
+      "context_max": 936000,
+      "input_price": 200,
+      "output_price": 1000
+     }
+    }
+   }
+  },
+  {
+   "id": "gemini-3.8-flash",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 7,
+      "cache_write_price": 0,
+      "context_max": 200000,
+      "input_price": 75,
+      "output_price": 375
+     },
+     "long_context": {
+      "cache_price": 7,
+      "cache_write_price": 0,
+      "context_max": 983040,
+      "input_price": 75,
+      "output_price": 375
+     }
+    }
+   }
+  },
+  {
+   "id": "gemini-4-argon",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 20,
+      "cache_write_price": 0,
+      "context_max": 200000,
+      "input_price": 400,
+      "output_price": 2000
+     },
+     "long_context": {
+      "cache_price": 20,
+      "cache_write_price": 0,
+      "context_max": 983040,
+      "input_price": 400,
+      "output_price": 2000
+     }
+    }
+   }
+  },
+  {
+   "id": "gemini-4-carbon",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 20,
+      "cache_write_price": 0,
+      "context_max": 200000,
+      "input_price": 400,
+      "output_price": 2000
+     },
+     "long_context": {
+      "cache_price": 20,
+      "cache_write_price": 0,
+      "context_max": 936000,
+      "input_price": 400,
+      "output_price": 2000
+     }
+    }
+   }
+  },
+  {
+   "id": "gemini-4-hydrogen",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 7,
+      "cache_write_price": 0,
+      "context_max": 983040,
+      "input_price": 150,
+      "output_price": 750
+     }
+    }
+   }
+  },
+  {
+   "id": "gemini-4-neon",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 15,
+      "cache_write_price": 0,
+      "context_max": 200000,
+      "input_price": 300,
+      "output_price": 1500
+     },
+     "long_context": {
+      "cache_price": 15,
+      "cache_write_price": 0,
+      "context_max": 983040,
+      "input_price": 300,
+      "output_price": 1500
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-5.3-codex",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 17,
+      "cache_write_price": 0,
+      "context_max": 272000,
+      "input_price": 175,
+      "output_price": 1400
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-5.4-nano",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-5.6-luna",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 2,
+      "cache_write_price": 25,
+      "context_max": 200000,
+      "input_price": 20,
+      "output_price": 120
+     },
+     "long_context": {
+      "cache_price": 4,
+      "cache_write_price": 50,
+      "context_max": 922000,
+      "input_price": 40,
+      "output_price": 180
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-5.6-sol",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 40,
+      "cache_write_price": 500,
+      "context_max": 272000,
+      "input_price": 400,
+      "output_price": 2000
+     },
+     "long_context": {
+      "cache_price": 80,
+      "cache_write_price": 1000,
+      "context_max": 922000,
+      "input_price": 800,
+      "output_price": 3000
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-6.1-sol",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 10,
+      "cache_write_price": 250,
+      "context_max": 272000,
+      "input_price": 200,
+      "output_price": 1000
+     },
+     "long_context": {
+      "cache_price": 20,
+      "cache_write_price": 500,
+      "context_max": 922000,
+      "input_price": 400,
+      "output_price": 1500
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-6.1-terra",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 5,
+      "cache_write_price": 125,
+      "context_max": 272000,
+      "input_price": 100,
+      "output_price": 500
+     },
+     "long_context": {
+      "cache_price": 10,
+      "cache_write_price": 250,
+      "context_max": 1000000,
+      "input_price": 200,
+      "output_price": 750
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-6-astra",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 100,
+      "cache_write_price": 1250,
+      "context_max": 272000,
+      "input_price": 1000,
+      "output_price": 5000
+     },
+     "long_context": {
+      "cache_price": 200,
+      "cache_write_price": 2500,
+      "context_max": 1050000,
+      "input_price": 2000,
+      "output_price": 7500
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-6-luna-decisions",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-6-luna",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 1,
+      "cache_write_price": 12,
+      "context_max": 272000,
+      "input_price": 10,
+      "output_price": 50
+     },
+     "long_context": {
+      "cache_price": 2,
+      "cache_write_price": 25,
+      "context_max": 872000,
+      "input_price": 20,
+      "output_price": 75
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-6-sol",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 20,
+      "cache_write_price": 250,
+      "context_max": 272000,
+      "input_price": 200,
+      "output_price": 1000
+     },
+     "long_context": {
+      "cache_price": 40,
+      "cache_write_price": 500,
+      "context_max": 872000,
+      "input_price": 400,
+      "output_price": 1500
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-6.2-astra",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 40,
+      "cache_write_price": 1000,
+      "context_max": 272000,
+      "input_price": 800,
+      "output_price": 4000
+     },
+     "long_context": {
+      "cache_price": 80,
+      "cache_write_price": 2000,
+      "context_max": 1050000,
+      "input_price": 1600,
+      "output_price": 6000
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-6.2-sol",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 10,
+      "cache_write_price": 250,
+      "context_max": 272000,
+      "input_price": 200,
+      "output_price": 1000
+     },
+     "long_context": {
+      "cache_price": 20,
+      "cache_write_price": 500,
+      "context_max": 1050000,
+      "input_price": 400,
+      "output_price": 1500
+     }
+    }
+   }
+  },
+  {
+   "id": "grok-4.6",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 50,
+      "cache_write_price": 0,
+      "context_max": 200000,
+      "input_price": 200,
+      "output_price": 600
+     },
+     "long_context": {
+      "cache_price": 100,
+      "cache_write_price": 0,
+      "context_max": 500000,
+      "input_price": 400,
+      "output_price": 1200
+     }
+    }
+   }
+  },
+  {
+   "id": "grok-4.7",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 50,
+      "cache_write_price": 0,
+      "context_max": 200000,
+      "input_price": 200,
+      "output_price": 600
+     },
+     "long_context": {
+      "cache_price": 100,
+      "cache_write_price": 0,
+      "context_max": 500000,
+      "input_price": 400,
+      "output_price": 1200
+     }
+    }
+   }
+  },
+  {
+   "id": "mai-code-1.1-flash",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 2,
+      "cache_write_price": 25,
+      "context_max": 128000,
+      "input_price": 20,
+      "output_price": 120
+     }
+    }
+   }
+  },
+  {
+   "id": "mai-code-2-flash",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 1,
+      "cache_write_price": 0,
+      "input_price": 10,
+      "output_price": 50
+     }
+    },
+    "promo": {
+     "discount_percent": 50,
+     "ends_at": "2027-05-18T00:00:00Z"
+    }
+   }
+  },
+  {
+   "id": "mai-code-2",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 5,
+      "cache_write_price": 0,
+      "input_price": 100,
+      "output_price": 500
+     }
+    },
+    "promo": {
+     "discount_percent": 50,
+     "ends_at": "2027-05-18T00:00:00Z"
+    }
+   }
+  },
+  {
+   "id": "microsoft-decision-1-1",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-4o-mini-2024-07-18",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-4o-2024-11-20",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-4o-2024-08-06",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "text-embedding-3-small",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "text-embedding-3-small-inference",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "claude-haiku-4.5",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 10,
+      "cache_write_price": 125,
+      "input_price": 100,
+      "output_price": 500
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-4.1-2025-04-14",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-41-copilot",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 50,
+      "cache_write_price": 0,
+      "input_price": 200,
+      "output_price": 800
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-3.5-turbo-0613",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-4",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 125,
+      "cache_write_price": 0,
+      "input_price": 250,
+      "output_price": 1000
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-4-0613",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 125,
+      "cache_write_price": 0,
+      "input_price": 250,
+      "output_price": 1000
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-4-0125-preview",
+   "billing": {
+    "token_prices": {
+     "batch_size": 1000000,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 1000,
+      "output_price": 3000
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-4o-2024-05-13",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-4-o-preview",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-4.1",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-3.5-turbo",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-4o-mini",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "gpt-4o",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "text-embedding-ada-002",
+   "billing": {
+    "token_prices": {
+     "batch_size": 0,
+     "default": {
+      "cache_price": 0,
+      "cache_write_price": 0,
+      "input_price": 0,
+      "output_price": 0
+     }
+    }
+   }
+  }
+ ]
+}

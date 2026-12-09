@@ -63,6 +63,14 @@ export function createFusionRouter(now = () => Date.now()) {
 }
 export type FusionRouter = ReturnType<typeof createFusionRouter>;
 
+// OpenClaw's after_compaction plugin hook: the compacted session routes again on its next turn.
+// A compaction that rotated the session's generation names the replaced id in previousSessionId.
+export function fusionAfterCompaction(router: FusionRouter) {
+  return (event: { previousSessionId?: string } | undefined, ctx: { sessionId?: string } | undefined) => {
+    for (const id of [ctx?.sessionId, event?.previousSessionId]) if (typeof id === "string" && id) router.compacted(id);
+  };
+}
+
 async function select(request: RoutingRequest): Promise<FusionRoute> {
   let body: unknown;
   try {
